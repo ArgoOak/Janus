@@ -4,7 +4,7 @@
 
 Janus is a toolkit for sharing GitHub branch and tag policies across repositories. Its first release will pair importable rulesets with reusable Actions. Janus will use the same policies it publishes.
 
-**J00 · Engineering foundation.** You can build the TypeScript workspace and run the local checks. Ruleset JSON and callable governance workflows are planned for J06–J07. There is no published Action to install yet.
+**J01 · Core infrastructure.** The internal `@janus/core` package defines normalized inputs and identifies the source of a pull request by repository ID. You can build and test it locally. Ruleset JSON and callable governance workflows are planned for J06–J07. There is no published Action to install yet.
 
 ## Run locally
 
