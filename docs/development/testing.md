@@ -9,6 +9,8 @@
 | npm run build        | 构建内部工作区，输出 ESM 和类型声明       |
 | npm run check        | 按顺序执行以上五项                        |
 
-CI 对 master 推送、面向 master 或 develop 的 PR，以及手动触发执行五项检查，构建作业还导入编译结果。`janus-quality` 汇总矩阵结果，仅成功时通过。工作流静态检查使用 `actionlint .github/workflows/ci.yml`。
+PR 先运行目标分支对应的 `janus-branch-policy-master` 或 `janus-branch-policy-develop`。该作业只读事件字段，不检出代码、不安装依赖。通过后并行运行五项检查，构建作业还导入编译结果。失败时跳过整个矩阵，保留 `janus-quality` 汇总作业明确报告失败。PR 要求来源和矩阵同时成功。手动触发及 master 推送没有 PR 来源，直接运行矩阵并汇总。
+
+`tests/integration/branch-policy.test.ts` 解析实际工作流，核对作业依赖并用合成事件字段执行内联脚本。运行 `actionlint .github/workflows/ci.yml` 检查工作流语法。实际调度、必需检查和合并按钮需按[启用步骤](bootstrap.md#pr-来源校验)在 GitHub 验证。
 
 行覆盖率目标为整体 90%，核心、规则和配置各 95%，适配器及报告模块各 85%。当前只对已存在的核心包和整体设阈值。J00 校验版本、npm 发布边界和本地 Markdown 链接。后续增加规则正反例、事件契约、配置集成、回归、JSON 及真实仓库验收。模拟结果与云端执行分开记录。
