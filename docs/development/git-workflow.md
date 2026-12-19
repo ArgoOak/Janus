@@ -16,3 +16,9 @@
 PR 标题遵循 Conventional Commits，范围可选，允许破坏性变更标记和中英文描述，最长 100 字符。类型为 feat、fix、docs、style、refactor、perf、test、build、ci、chore、revert、release、hotfix。普通任务用 Squash，发布、热修复与长期分支同步使用 Merge Commit。默认 Relaxed 只提示提交信息问题，Strict 检查每个提交。
 
 先核对 `git status -sb` 和 `git diff`。获得相应授权后仅暂存本次范围，复核 `git diff --cached --name-status` 与 `git diff --cached --check`。遵守[操作授权](../../AGENTS.md)。
+
+## 评审与合并
+
+Janus 使用 [CODEOWNERS](../../.github/CODEOWNERS) 请求 `@Vestigor` 评审他人的非草稿 PR。该文件须已存在于 PR 目标分支。首次引入文件的 PR 由维护者手动检查。
+
+单人维护阶段要求 0 人批准。自动请求评审不授予合并权限。指定合并人通过独立的 [restrict-merge 规则](bootstrap.md)管理，仍须满足长期分支的 CI 与讨论解决要求。
