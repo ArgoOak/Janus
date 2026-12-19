@@ -10,18 +10,25 @@
 
 在长期分支已经存在后启用基础规则。两者均要求 PR、解决讨论、审批数 0、无绕过、禁止强推与删除。master 要求合并前同步最新目标。先确认 GitHub 中 `janus-quality` 的实际来源和成功记录，再设为必需检查。暂不要求未运行过的治理检查。
 
-| 规则集                      | 目标和约束                                                                | 绕过主体 |
-| --------------------------- | ------------------------------------------------------------------------- | -------- |
-| protect-master              | master，仅合规 PR                                                         | 无       |
-| protect-develop             | develop，仅 PR                                                            | 无       |
-| restrict-branch-names       | 所有分支排除两个长期分支和[允许类型](git-workflow.md)的单层模式，限制创建 | 无       |
-| restrict-release-management | release/_、hotfix/_ 的创建、更新、删除                                    | 仅所有者 |
-| protect-release-history     | 发布与热修复分支禁止强推                                                  | 无       |
-| restrict-tag-names          | 所有标签排除 v*，限制创建                                                 | 无       |
-| restrict-tag-creation       | v* 限制创建                                                               | 仅所有者 |
-| protect-tag-history         | v* 限制更新、删除                                                         | 无       |
+下表列出 6 条分支规则和 3 条标签规则的预期设置。在管理页面逐一核对绕过名单。
 
-组织所有者角色覆盖全体组织所有者。需要限定单一人员时应核实实际授权主体，禁止以通用管理员角色代替。规则集负责前缀和引用操作，完整格式及 PR 来源由检查和维护者复核。
+| 规则集                      | 目标和约束                                                          | 绕过主体                             |
+| --------------------------- | ------------------------------------------------------------------- | ------------------------------------ |
+| protect-master              | `master`，仅 PR，合并前同步最新，只允许 Merge                       | 无                                   |
+| protect-develop             | `develop`，仅 PR，允许 Merge 和 Squash                              | 无                                   |
+| restrict-branch-names       | 全部分支限制创建，只排除[十二类短期分支](git-workflow.md)的单层模式 | 无                                   |
+| restrict-release-management | 限制 `release/*` 和 `hotfix/*` 的创建、更新、删除                   | 仅所有者                             |
+| protect-release-history     | `release/*` 和 `hotfix/*` 禁止强推                                  | 无                                   |
+| restrict-merge              | `master` 和 `develop` 仅勾选 Restrict updates                       | 仅指定合并人，For pull requests only |
+| restrict-tag-names          | 所有标签限制创建，只排除 `v*`                                       | 无                                   |
+| restrict-tag-creation       | 限制 `v*` 的创建                                                    | 仅所有者                             |
+| protect-tag-history         | 限制 `v*` 的更新和删除                                              | 无                                   |
+
+先创建两个长期分支，再启用 `restrict-branch-names`。不要将 `master` 或 `develop` 加入排除列表。该规则只限制创建，不影响已有分支的 PR 更新。发布和热修复分支保留在排除列表中，管理权限由独立规则限制。
+
+组织所有者角色包含全部组织所有者。若只允许指定人员合并，`restrict-merge` 中仅为这些人启用 PR 绕过，移除角色级的 Always allow。保留两条长期分支保护的空绕过名单。合并权限、自动请求评审和必需审批分别配置。
+
+规则集负责前缀和引用操作。完整名称、标签指向和 PR 来源由维护者核对，直至对应的检查完成验收。
 
 ## 完整治理
 
