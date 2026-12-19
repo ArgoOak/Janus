@@ -1,0 +1,15 @@
+name: Feature request
+description: Propose a change to repository governance.
+body:
+  - type: textarea
+    id: scenario
+    attributes:
+      label: Use case
+      description: Describe the repository type and the intended outcome.
+    validations:
+      required: true
+  - type: textarea
+    id: examples
+    attributes:
+      label: Examples
+      description: Include one allowed case and one rejected case.

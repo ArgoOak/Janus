@@ -1,0 +1,18 @@
+# Git 工作流
+
+默认分支选用 `develop`。维护者管理上游分支，外部贡献者通过 Fork 提交 PR。初始化后的长期分支禁止直接推送、强推和删除，所有者也通过 PR 合并。每次本地提交、远程推送需分别确认。
+
+| 来源                                                       | 创建起点约定 | PR 目标                                  |
+| ---------------------------------------------------------- | ------------ | ---------------------------------------- |
+| feature、fix、refactor、docs、test、perf、build、ci、chore | develop      | develop                                  |
+| spike                                                      | develop      | 只提取成果到普通任务分支                 |
+| release                                                    | develop      | master，需要提前同步修正时可合入 develop |
+| hotfix                                                     | master       | master，需要提前同步修正时可合入 develop |
+| master                                                     | 长期保留     | 发布后向 develop 同步                    |
+| develop                                                    | 长期保留     | 不直接合入 master                        |
+
+普通任务使用 `类型/任务名`，仅小写 ASCII 字母、数字、单个连字符分隔，不以连字符开头或结束。全名最多 100 字符。例：`feature/branch-policy`。发布分支使用 `release/1.2.0` 或 `hotfix/1.2.1`。禁止额外的用户名层。创建起点由开发者核对。仅同仓库的发布或热修复分支可以进入 master，Fork 仅可使用普通任务分支向 develop 投稿。
+
+PR 标题遵循 Conventional Commits，范围可选，允许破坏性变更标记和中英文描述，最长 100 字符。类型为 feat、fix、docs、style、refactor、perf、test、build、ci、chore、revert、release、hotfix。普通任务用 Squash，发布、热修复与长期分支同步使用 Merge Commit。默认 Relaxed 只提示提交信息问题，Strict 检查每个提交。
+
+先核对 `git status -sb` 和 `git diff`。获得相应授权后仅暂存本次范围，复核 `git diff --cached --name-status` 与 `git diff --cached --check`。遵守[操作授权](../../AGENTS.md)。

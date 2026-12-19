@@ -1,0 +1,38 @@
+{
+  "name": "janus",
+  "version": "0.0.0",
+  "private": true,
+  "description": "Reusable GitHub branch and tag governance for projects and organizations",
+  "license": "MIT",
+  "type": "module",
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/ArgoOak/Janus.git"
+  },
+  "engines": {
+    "node": ">=24 <25"
+  },
+  "packageManager": "npm@12.2.3",
+  "workspaces": [
+    "packages/*"
+  ],
+  "scripts": {
+    "lint": "eslint . --max-warnings=0",
+    "format": "prettier --write .",
+    "format:check": "prettier --check .",
+    "typecheck": "tsc -p tsconfig.json --noEmit",
+    "test": "vitest run --coverage",
+    "build": "npm run build --workspaces",
+    "check": "npm run lint && npm run format:check && npm run typecheck && npm test && npm run build"
+  },
+  "devDependencies": {
+    "@eslint/js": "10.0.1",
+    "@types/node": "^24.0.0",
+    "@vitest/coverage-v8": "5.1.2",
+    "eslint": "10.17.0",
+    "prettier": "3.10.3",
+    "typescript": "~6.0.0",
+    "typescript-eslint": "8.76.0",
+    "vitest": "5.1.2"
+  }
+}

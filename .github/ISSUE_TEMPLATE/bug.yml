@@ -1,0 +1,16 @@
+name: Bug report
+description: Report a reproducible Janus error without sensitive information.
+body:
+  - type: textarea
+    id: reproduction
+    attributes:
+      label: Minimal reproduction
+      description: Include the version and sanitized input. Report security issues privately.
+    validations:
+      required: true
+  - type: textarea
+    id: result
+    attributes:
+      label: Expected and actual results
+    validations:
+      required: true
