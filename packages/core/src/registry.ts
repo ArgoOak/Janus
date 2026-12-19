@@ -9,6 +9,11 @@ const events: ReadonlySet<JanusEvent['kind']> = new Set([
 ]);
 const facts: ReadonlySet<keyof JanusFacts> = new Set(['files', 'commits', 'versions']);
 
+/** Shared runtime check for normalized event kinds. */
+export function isEventKind(kind: JanusEvent['kind']): boolean {
+  return events.has(kind);
+}
+
 function snapshotKeys<Key extends string>(
   keys: readonly Key[],
   allowed: ReadonlySet<Key>,

@@ -1,0 +1,92 @@
+import type { JanusFacts, JanusInput } from './input.js';
+import { isEventKind, type RuleRegistry } from './registry.js';
+import type { Rule, RuleDecision, RuleId } from './rule.js';
+
+/** A normalized decision bound to the registered rule that produced it. */
+export type RuleResult = RuleDecision & {
+  readonly id: RuleId;
+  readonly missingFacts?: readonly (keyof JanusFacts)[];
+};
+
+function selectRules<Config extends object>(
+  registry: RuleRegistry<Config>,
+  enabledIds: readonly string[] | undefined,
+): readonly Rule<Config>[] {
+  const rules = registry.list();
+  if (!rules.length) throw new TypeError('The rule registry is empty.');
+  if (enabledIds === undefined) return rules;
+  if (!Array.isArray(enabledIds) || !enabledIds.length) {
+    throw new TypeError('Expected a non-empty list of enabled rule IDs.');
+  }
+  const selected = new Set<string>(enabledIds);
+  if (selected.size !== enabledIds.length) throw new TypeError('Duplicate rule ID in selection.');
+  for (const id of selected) {
+    if (!registry.get(id)) throw new TypeError('Unknown rule ID in selection.');
+  }
+  return rules.filter(({ id }) => selected.has(id));
+}
+
+function isRecord(value: unknown): value is Record<string, unknown> {
+  return typeof value === 'object' && value !== null && !Array.isArray(value);
+}
+
+/** Copy only public fields from the synchronous evaluator result. */
+function normalize(value: unknown): RuleDecision | undefined {
+  if (!isRecord(value)) return;
+  const { status } = value;
+  if (status === 'passed') return { status };
+  const { reason } = value;
+  if (typeof reason !== 'string' || !reason.trim()) return;
+  if (status === 'skipped') return { status, reason };
+  if (status !== 'failed' && status !== 'warning') return;
+
+  const fields: Partial<Record<'actual' | 'expected' | 'suggestion', string>> = {};
+  for (const key of ['actual', 'expected', 'suggestion'] as const) {
+    const field = value[key];
+    if (field === undefined) continue;
+    if (typeof field !== 'string') return;
+    fields[key] = field;
+  }
+  return { status, reason, ...fields };
+}
+
+function evaluateRule<Config extends object>(
+  rule: Rule<Config>,
+  input: JanusInput<Config>,
+): RuleResult {
+  const { id } = rule;
+  if (!rule.events.includes(input.event.kind)) {
+    return { id, status: 'skipped', reason: 'executor.eventNotApplicable' };
+  }
+  try {
+    const missingFacts = rule.requires?.filter((key) => !Array.isArray(input.facts?.[key]));
+    if (missingFacts?.length) {
+      return { id, status: 'failed', reason: 'executor.missingFacts', missingFacts };
+    }
+    const value: unknown = rule.evaluate(input);
+    if (value instanceof Promise) {
+      // Async rules are invalid. Consume a rejection so it cannot escape this run.
+      void value.catch(() => undefined);
+      return { id, status: 'failed', reason: 'executor.invalidDecision' };
+    }
+    const decision = normalize(value);
+    if (!decision) return { id, status: 'failed', reason: 'executor.invalidDecision' };
+    return { id, ...decision };
+  } catch {
+    // Thrown values may include credentials or raw event data.
+    return { id, status: 'failed', reason: 'executor.exception' };
+  }
+}
+
+/** Validate the full selection before evaluating any rules, in registration order. */
+export function executeRules<Config extends object>(
+  registry: RuleRegistry<Config>,
+  input: JanusInput<Config>,
+  enabledIds?: readonly string[],
+): readonly RuleResult[] {
+  if (!isRecord(input.config) || !isEventKind(input.event?.kind)) {
+    throw new TypeError('Expected a resolved configuration and a supported event.');
+  }
+  const rules = selectRules(registry, enabledIds);
+  return rules.map((rule) => evaluateRule(rule, input));
+}
