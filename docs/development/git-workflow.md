@@ -21,4 +21,4 @@ PR 标题遵循 Conventional Commits，范围可选，允许破坏性变更标�
 
 Janus 使用 [CODEOWNERS](../../.github/CODEOWNERS) 请求 `@Vestigor` 评审他人的非草稿 PR。该文件须已存在于 PR 目标分支。首次引入文件的 PR 由维护者手动检查。
 
-单人维护阶段要求 0 人批准。自动请求评审不授予合并权限。合并人必须具备仓库写权限，并列入 [`restrict-merge` 的豁免名单](bootstrap.md)。Janus 仅指定 `@Vestigor`。合并前仍须通过 `janus-quality`、解决讨论并满足目标分支的其他要求。若页面提示手动绕过，先检查规则配置。
+单人维护阶段要求 0 人批准。自动请求评审不授予合并权限。合并人必须具备仓库写权限，并列入 [`restrict-merge` 的豁免名单](bootstrap.md)。Janus 仅指定 `@Vestigor`。合并前仍须通过[目标分支来源校验](bootstrap.md#pr-来源校验)和 `janus-quality`、解决讨论并满足目标分支的其他要求。若页面提示手动绕过，先检查规则配置。
