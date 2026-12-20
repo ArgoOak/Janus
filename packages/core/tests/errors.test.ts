@@ -38,6 +38,8 @@ describe('stable error identifiers', () => {
       invalidRepositoryId: 'JANUS-ERR-INPUT-001',
       invalidEvent: 'JANUS-ERR-INPUT-002',
       missingFacts: 'JANUS-ERR-INPUT-003',
+      invalidResults: 'JANUS-ERR-INPUT-004',
+      duplicateResult: 'JANUS-ERR-INPUT-005',
       invalidDefinition: 'JANUS-ERR-REGISTRY-001',
       invalidRuleId: 'JANUS-ERR-REGISTRY-002',
       duplicateRuleId: 'JANUS-ERR-REGISTRY-003',
