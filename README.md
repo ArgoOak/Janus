@@ -7,7 +7,7 @@
 
 Janus is a toolkit for sharing GitHub branch and tag policies across repositories. It provides reusable Actions, workflows and repository rulesets. Janus runs its own PR checks.
 
-Use `@janus/rules` to check branch names, PR sources, titles, commit messages, files, release versions, annotated tags and release readiness locally. The internal `@janus/config` package defines configuration types. The [v1 JSON Schema](schemas/janus.schema.json) describes the repository file. Use `parseConfigYaml(text)` to validate a single YAML 1.2 document up to 64 KiB. It returns the settings supplied in the file. Use `resolveConfig` to apply defaults and the selected preset. The internal GitHub adapter is read-only. `@janus/core` runs and aggregates rules. `@janus/reporter` renders console and Markdown reports from the same results. Standalone Actions and reusable workflows are available for local review. No version has been released. The [shared ruleset policy](scripts/ruleset-policy.ts) resolves nine policies for personal and organization repositories in memory. See the [personal](rulesets/personal) and [organization](rulesets/organization) JSON files. They are disabled and name Vestigor. Before reuse, replace the [owner and app bindings](configs/ruleset-bindings.yml) with verified values and run `npm run generate:rulesets`. This command writes local files only.
+Use `@janus/rules` to check branch names, PR sources, titles, commit messages, files, release versions, annotated tags and release readiness locally. The internal `@janus/config` package defines configuration types. The [v1 JSON Schema](schemas/janus.schema.json) describes the repository file. Use `parseConfigYaml(text)` to validate a single YAML 1.2 document up to 64 KiB. It returns the settings supplied in the file. Use `resolveConfig` to apply defaults and the selected preset. The internal GitHub adapter is read-only. `@janus/core` runs and aggregates rules. `@janus/reporter` renders console and Markdown reports from the same results. Standalone Actions and reusable workflows are available for local review. The first planned release is `v0.1.0`. During the `0.x` trial, review the [changelog](CHANGELOG.md) before upgrading. The [shared ruleset policy](scripts/ruleset-policy.ts) resolves nine policies for personal and organization repositories in memory. See the [personal](rulesets/personal) and [organization](rulesets/organization) JSON files. They are disabled and name Vestigor. Before reuse, replace the [owner and app bindings](configs/ruleset-bindings.yml) with verified values and run `npm run generate:rulesets`. This command writes local files only.
 
 ## Import repository rules
 
@@ -152,7 +152,7 @@ For a prerelease, pin the matching `release/X.Y.Z` branch. For a stable version,
 
 ## Check release readiness
 
-Run this standalone ES module after building. It simulates a first prerelease without writing a tag or publishing anything. Use `checkRelease` to check the version, tag, files and required results together.
+Run this standalone ES module after building. It simulates the first `v0.1.0` release without writing a tag or publishing anything. The tag has no prerelease suffix, so the example uses `master`. Use `checkRelease` to check the version, tag, files and required results together.
 
 ```js
 import { resolveConfig } from '@janus/config';
@@ -164,11 +164,11 @@ const event = {
   kind: 'release',
   target: {
     repository: { id: '101', fullName: 'example/project' },
-    name: 'release/1.0.0',
+    name: 'master',
     sha,
   },
-  version: '1.0.0-alpha.1',
-  tag: { name: 'v1.0.0-alpha.1', annotated: true, commitSha: sha },
+  version: '0.1.0',
+  tag: { name: 'v0.1.0', annotated: true, commitSha: sha },
 };
 const facts = {
   versions: [],
@@ -189,7 +189,7 @@ console.log(report.consoleText);
 if (!report.summary.canProceed) process.exitCode = 1;
 ```
 
-Keep both required names and remove the second result to see a missing check. Add `{ path: 'docs/.gitkeep', size: 0 }` to the tree to block even the first alpha. The example names and sizes are synthetic. Supply the full candidate tree, including verified sizes for the root changelog, license and workflow files. Obtain required names from trusted policy separately from the results. Verify each result's origin and commit before passing it in.
+Keep both required names and remove the second result to see a missing check. Add `{ path: 'docs/.gitkeep', size: 0 }` to the tree to block the first release. The example names and sizes are synthetic. Supply the full candidate tree, including verified sizes for the root changelog, license and workflow files. Obtain required names from trusted policy separately from the results. Verify each result's origin and commit before passing it in.
 
 Use Standard or Strict. Disabling a required group blocks the complete check. Read the [release checklist](docs/architecture/rule-engine.md#a08-发布检查) before integrating. The caller must stop on errors and still needs authorization to publish.
 

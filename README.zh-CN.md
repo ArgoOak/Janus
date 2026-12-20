@@ -7,7 +7,7 @@
 
 Janus 用于在多个 GitHub 仓库之间复用分支和标签保护策略。提供可导入的 Ruleset JSON、独立 Action 和可复用工作流。Janus 已在自身 PR 中使用这些检查。
 
-使用 `@janus/rules` 在本地检查分支名、PR 来源、标题、提交信息、文件、发布版本、附注标签和发布条件。`@janus/config` 已定义[配置类型](docs/architecture/configuration.md)。[v1 JSON Schema](schemas/janus.schema.json) 描述仓库配置文件的结构。使用 `parseConfigYaml(text)` 校验不超过 64 KiB 的单份 YAML 1.2 文档，返回文件中指定的配置。使用 `resolveConfig` 应用默认值和预设。内部 GitHub 适配器只执行读取操作。内部包 `@janus/core` 负责执行规则和汇总结果，`@janus/reporter` 将同一批结果渲染为控制台文本和 Markdown 报告。独立 Action 和复用工作流已可在本地审阅，尚未发布。[共享策略](docs/architecture/configuration.md#规则集与授权主体)已在内存中定义个人与组织仓库的九条规则集，已生成[个人](rulesets/personal)与[组织](rulesets/organization)两套 JSON，默认禁用，指定用户为 Vestigor。复用前先核对并替换[用户与应用绑定](configs/ruleset-bindings.yml)，再执行 `npm run generate:rulesets`。此命令仅写入本地文件。
+使用 `@janus/rules` 在本地检查分支名、PR 来源、标题、提交信息、文件、发布版本、附注标签和发布条件。`@janus/config` 已定义[配置类型](docs/architecture/configuration.md)。[v1 JSON Schema](schemas/janus.schema.json) 描述仓库配置文件的结构。使用 `parseConfigYaml(text)` 校验不超过 64 KiB 的单份 YAML 1.2 文档，返回文件中指定的配置。使用 `resolveConfig` 应用默认值和预设。内部 GitHub 适配器只执行读取操作。内部包 `@janus/core` 负责执行规则和汇总结果，`@janus/reporter` 将同一批结果渲染为控制台文本和 Markdown 报告。独立 Action 和复用工作流已可在本地审阅。首个试用版本计划为 `v0.1.0`，在 `0.x` 期间升级前请核对[变更日志](CHANGELOG.md)。[共享策略](docs/architecture/configuration.md#规则集与授权主体)已在内存中定义个人与组织仓库的九条规则集，已生成[个人](rulesets/personal)与[组织](rulesets/organization)两套 JSON，默认禁用，指定用户为 Vestigor。复用前先核对并替换[用户与应用绑定](configs/ruleset-bindings.yml)，再执行 `npm run generate:rulesets`。此命令仅写入本地文件。
 
 ## 导入仓库规则
 
@@ -146,7 +146,7 @@ console.log(renderReports(results, 'zh-CN').consoleText);
 
 ## 检查发布条件
 
-构建后在仓库根目录独立运行以下 ES 模块。示例用模拟数据检查首次预发布，不会创建标签或发布版本。`checkRelease` 一次核对版本、标签、发布文件和必需检查结果。
+构建后在仓库根目录独立运行以下 ES 模块。示例用模拟数据检查首个试用版本 `v0.1.0`，不会创建标签或发布版本。标签没有预发布后缀，因此目标为 `master`。`checkRelease` 一次核对版本、标签、发布文件和必需检查结果。
 
 ```js
 import { resolveConfig } from '@janus/config';
@@ -158,11 +158,11 @@ const event = {
   kind: 'release',
   target: {
     repository: { id: '101', fullName: 'example/project' },
-    name: 'release/1.0.0',
+    name: 'master',
     sha,
   },
-  version: '1.0.0-alpha.1',
-  tag: { name: 'v1.0.0-alpha.1', annotated: true, commitSha: sha },
+  version: '0.1.0',
+  tag: { name: 'v0.1.0', annotated: true, commitSha: sha },
 };
 const facts = {
   versions: [],
@@ -183,7 +183,7 @@ console.log(report.consoleText);
 if (!report.summary.canProceed) process.exitCode = 1;
 ```
 
-保留两个必需检查名称，删除第二条结果，即可看到缺失提示。向文件树加入 `{ path: 'docs/.gitkeep', size: 0 }`，即使是首次 Alpha 也会阻断。示例中的检查名和字节数仅用于演示。接入时提供完整候选文件树及根目录变更日志、许可证和工作流的实际字节数。必需检查名称应从可信策略独立取得，逐项核实结果来源和提交。
+保留两个必需检查名称，删除第二条结果，即可看到缺失提示。向文件树加入 `{ path: 'docs/.gitkeep', size: 0 }`，首次发布也会阻断。示例中的检查名和字节数仅用于演示。接入时提供完整候选文件树及根目录变更日志、许可证和工作流的实际字节数。必需检查名称应从可信策略独立取得，逐项核实结果来源和提交。
 
 建议使用 Standard 或 Strict。关闭任何必需检查组都会阻断完整检查。接入前请阅读[发布清单](docs/architecture/rule-engine.md#a08-发布检查)。调用方遇到异常须停止，实际发布仍需单独授权。
 
