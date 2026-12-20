@@ -32,6 +32,8 @@ export interface Rule<Config extends object> {
   readonly id: RuleId;
   readonly name: string;
   readonly events: readonly JanusEvent['kind'][];
+  /** A disabled rule needs no facts. This check only receives trusted configuration. */
+  readonly isEnabled?: (config: Readonly<Config>) => boolean;
   readonly requires?: readonly (keyof JanusFacts)[];
   readonly evaluate: (input: JanusInput<Config>) => RuleDecision;
 }

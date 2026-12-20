@@ -1,12 +1,6 @@
 import type { ResolvedConfig } from '@janus/config';
 import type { Rule } from '@janus/core';
-
-const header = /^([a-z0-9]+(?:-[a-z0-9]+)*)(?:\(([^()]+)\))?!?: (\S.*)$/u;
-const controlOrLineBreak = /[\p{Cc}\p{Zl}\p{Zp}]/u;
-
-function validText(value: string): boolean {
-  return value === value.trim() && /[^\s\p{Cf}]/u.test(value);
-}
+import { headerProblem } from './message-header.js';
 
 /** A03 checks one complete PR title, independently of commit message mode. */
 export const pullRequestTitleRule: Rule<ResolvedConfig> = {
@@ -21,26 +15,9 @@ export const pullRequestTitleRule: Rule<ResolvedConfig> = {
       return { status: 'skipped', reason: 'pullRequestTitle.disabled' };
     }
 
-    const { title } = event;
-    if (typeof title !== 'string' || controlOrLineBreak.test(title)) {
-      return { status: 'failed', reason: 'pullRequestTitle.invalid' };
-    }
-    // Count Unicode code points so a supplementary character occupies one position.
-    if ([...title].length > config.messages.titleMaxLength) {
-      return { status: 'failed', reason: 'pullRequestTitle.tooLong' };
-    }
-    const [, type, scope, description] = header.exec(title) ?? [];
-    if (
-      !type ||
-      !description ||
-      !validText(description) ||
-      (scope !== undefined && !validText(scope))
-    ) {
-      return { status: 'failed', reason: 'pullRequestTitle.invalid' };
-    }
-    if (!config.messages.types.includes(type)) {
-      return { status: 'failed', reason: 'pullRequestTitle.type' };
-    }
+    const { types, titleMaxLength } = config.messages;
+    const problem = headerProblem(event.title, types, titleMaxLength);
+    if (problem) return { status: 'failed', reason: `pullRequestTitle.${problem}` };
     return { status: 'passed' };
   },
 };

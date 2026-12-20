@@ -59,6 +59,17 @@ function normalize(value: unknown): RuleDecision | undefined {
   return { status, reason, ...fields };
 }
 
+function invalidDecision(id: RuleId, value: unknown): RuleResult {
+  // Consume rejected promises from invalid asynchronous JavaScript callbacks.
+  if (value instanceof Promise) void value.catch(() => undefined);
+  return {
+    id,
+    status: 'failed',
+    reason: 'executor.invalidDecision',
+    error: JANUS_ERRORS.invalidDecision,
+  };
+}
+
 function evaluateRule<Config extends object>(
   rule: Rule<Config>,
   input: JanusInput<Config>,
@@ -68,6 +79,11 @@ function evaluateRule<Config extends object>(
     return { id, status: 'skipped', reason: 'executor.eventNotApplicable' };
   }
   try {
+    if (rule.isEnabled) {
+      const enabled: unknown = rule.isEnabled(input.config);
+      if (enabled === false) return { id, status: 'skipped', reason: 'executor.disabled' };
+      if (enabled !== true) return invalidDecision(id, enabled);
+    }
     const missingFacts = rule.requires?.filter((key) => !Array.isArray(input.facts?.[key]));
     if (missingFacts?.length) {
       return {
@@ -79,25 +95,8 @@ function evaluateRule<Config extends object>(
       };
     }
     const value: unknown = rule.evaluate(input);
-    if (value instanceof Promise) {
-      // Async rules are invalid. Consume a rejection so it cannot escape this run.
-      void value.catch(() => undefined);
-      return {
-        id,
-        status: 'failed',
-        reason: 'executor.invalidDecision',
-        error: JANUS_ERRORS.invalidDecision,
-      };
-    }
-    const decision = normalize(value);
-    if (!decision)
-      return {
-        id,
-        status: 'failed',
-        reason: 'executor.invalidDecision',
-        error: JANUS_ERRORS.invalidDecision,
-      };
-    return { id, ...decision };
+    const decision = value instanceof Promise ? undefined : normalize(value);
+    return decision ? { id, ...decision } : invalidDecision(id, value);
   } catch {
     // Thrown values may include credentials or raw event data.
     return { id, status: 'failed', reason: 'executor.exception', error: JANUS_ERRORS.exception };

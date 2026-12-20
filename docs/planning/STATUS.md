@@ -10,7 +10,7 @@
 
 [J03 分支治理](milestones/J03.md) 已随 [PR #14](https://github.com/ArgoOak/Janus/pull/14) 合入 develop（`c15c519`）。
 
-[J04-T001 PR 标题与长度](milestones/J04.md) 进入本地复核，下一项为 J04-T002 Relaxed 和 Strict 提交检查。Janus 自身的 CI 仍使用内联来源校验，可复用 Action 和规则集生成器尚未交付。
+[J04-T001 PR 标题与长度](milestones/J04.md) 已完成。J04-T002 Relaxed 和 Strict 提交检查进入本地复核，下一项为 J04-T003 敏感路径、冲突标记、大小写及占位检查。Janus 自身的 CI 仍使用内联来源校验，可复用 Action 和规则集生成器尚未交付。
 
 每次本地提交和远程推送分别获得明确授权。执行前阅读[开发规则](../../AGENTS.md)和[测试说明](../development/testing.md)。
 

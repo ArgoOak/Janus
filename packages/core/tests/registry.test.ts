@@ -95,6 +95,7 @@ describe('RuleRegistry', () => {
     { id: 'JANUS-PR-1' },
     { name: '  ' },
     { evaluate: undefined },
+    { isEnabled: false },
     { events: [] },
     { events: ['branch', 'branch'] },
     { events: ['unknown'] },

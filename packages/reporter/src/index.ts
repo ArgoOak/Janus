@@ -72,7 +72,19 @@ function detail(result: RuleResult, locale: ReportLocale): string {
       }
     }
   }
+  if (result.id === 'JANUS-COMMIT-001') {
+    if (result.status === 'failed' && result.reason === 'commitMessage.invalidData') {
+      return text.commitInvalidData;
+    }
+    if (
+      (result.status === 'warning' || result.status === 'failed') &&
+      result.reason === 'commitMessage.invalid'
+    ) {
+      return result.status === 'warning' ? text.commitWarning : text.commitFailed;
+    }
+  }
   if (result.status === 'skipped') {
+    if (result.reason === 'executor.disabled') return text.disabled;
     return result.reason === 'executor.eventNotApplicable' ? text.eventSkipped : text.ruleSkipped;
   }
   return text[result.status];

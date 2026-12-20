@@ -4,7 +4,7 @@
 
 Janus 用于在多个 GitHub 仓库之间复用分支和标签保护策略。计划提供可导入的 Ruleset JSON、独立 Action 和可复用工作流。Janus 自身也将使用同一套规则。
 
-**J04 · 提交与仓库治理。** 使用 `@janus/rules` 在本地检查分支名、PR 来源和标题。`@janus/config` 已定义[配置类型](docs/architecture/configuration.md)。[v1 JSON Schema](schemas/janus.schema.json) 描述仓库配置文件的结构。使用 `parseConfigYaml(text)` 校验不超过 64 KiB 的单份 YAML 1.2 文档，返回文件中指定的配置。使用 `resolveConfig` 应用默认值和预设。GitHub 读取尚未接入。内部包 `@janus/core` 负责执行规则和汇总结果，`@janus/reporter` 将同一批结果渲染为控制台文本和 Markdown 报告。工作流复用和规则文件分别计划在 J06、J07 提供，暂时没有可供其他仓库安装的版本。
+**J04 · 提交与仓库治理。** 使用 `@janus/rules` 在本地检查分支名、PR 来源、标题和提交信息。`@janus/config` 已定义[配置类型](docs/architecture/configuration.md)。[v1 JSON Schema](schemas/janus.schema.json) 描述仓库配置文件的结构。使用 `parseConfigYaml(text)` 校验不超过 64 KiB 的单份 YAML 1.2 文档，返回文件中指定的配置。使用 `resolveConfig` 应用默认值和预设。GitHub 读取尚未接入。内部包 `@janus/core` 负责执行规则和汇总结果，`@janus/reporter` 将同一批结果渲染为控制台文本和 Markdown 报告。工作流复用和规则文件分别计划在 J06、J07 提供，暂时没有可供其他仓库安装的版本。
 
 ## 在本机验证
 
@@ -54,20 +54,33 @@ console.log(config.preset, config.messages.commitMode); // Strict Strict
 import { resolveConfig } from '@janus/config';
 import { executeRules, RuleRegistry } from '@janus/core';
 import { renderReports } from '@janus/reporter';
-import { branchNameRule, pullRequestSourceRule, pullRequestTitleRule } from '@janus/rules';
+import {
+  branchNameRule,
+  pullRequestSourceRule,
+  pullRequestTitleRule,
+  commitMessageRule,
+} from '@janus/rules';
 
 const repository = { id: '101', fullName: 'example/project' };
 const target = { repository, name: 'develop', sha: 'a'.repeat(40) };
 const source = { repository, name: 'fix/task-name', sha: 'b'.repeat(40) };
 const event = { kind: 'pull_request', number: 1, title: 'fix(ui): 修复搜索按钮', target, source };
 const config = resolveConfig(undefined, { locale: 'zh-CN' });
-const registry = new RuleRegistry([branchNameRule, pullRequestSourceRule, pullRequestTitleRule]);
-const results = executeRules(registry, { event, config });
+const facts = { commits: [{ sha: source.sha, message: 'fix(ui): 修复搜索按钮' }] };
+const registry = new RuleRegistry([
+  branchNameRule,
+  pullRequestSourceRule,
+  pullRequestTitleRule,
+  commitMessageRule,
+]);
+const results = executeRules(registry, { event, config, facts });
 const report = renderReports(results, config.locale);
 process.stdout.write(report.consoleText);
 ```
 
 A03 检查 PR 标题。试着去掉 `fix(ui): ` 前缀，观察第三条规则如何阻断。标题使用 `类型(范围)!: 描述`，范围和 `!` 均可省略。类型须在 `messages.types` 中，英文冒号后留一个空格。`messages.titleMaxLength` 默认限制完整标题为 100 个 Unicode 码点。Standard 和 Strict 默认启用 A03，Minimal 默认关闭。
+
+A04 逐条检查 `facts.commits` 中的提交首行。将示例中的 `message` 改成 `临时修改`，保持 PR 标题不变。默认 `Relaxed` 模式会警告，其他检查通过时仍可放行。把 `resolveConfig` 的第一个参数改成 `{ version: 1, preset: 'Strict' }`，同一条提交就会阻断。Minimal 默认跳过 A04。启用时必须提供完整清单，读取失败时不能传空数组。
 
 按默认配置，普通任务分支只能向 `develop` 提交 PR，Fork 也遵循此限制。只有同仓库的 `release/X.Y.Z` 和 `hotfix/X.Y.Z` 能进入 `master`，二者也可以同步回 `develop`。同仓库的 `master` 可以向 `develop` 同步。线上接入时应从可信事件读取两个仓库的数字 ID，并保留为十进制字符串。
 

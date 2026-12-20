@@ -40,12 +40,14 @@ export class RuleRegistry<Config extends object> {
     for (const rule of rules as readonly Rule<Config>[]) {
       if (!rule || typeof rule !== 'object')
         throw new JanusError(JANUS_ERRORS.invalidDefinition, 'Expected a rule definition.');
-      const { id, name, events: scope, requires = [], evaluate } = rule;
+      const { id, name, events: scope, requires = [], isEnabled, evaluate } = rule;
       if (!isRuleId(id)) throw new JanusError(JANUS_ERRORS.invalidRuleId, 'Invalid Janus rule ID.');
       if (this.#byId.has(id))
         throw new JanusError(JANUS_ERRORS.duplicateRuleId, `Duplicate rule ID ${id}.`);
       if (typeof name !== 'string' || !name.trim())
         throw new JanusError(JANUS_ERRORS.invalidDefinition, `Missing name for ${id}.`);
+      if (isEnabled !== undefined && typeof isEnabled !== 'function')
+        throw new JanusError(JANUS_ERRORS.invalidDefinition, `Invalid enablement check for ${id}.`);
       if (typeof evaluate !== 'function')
         throw new JanusError(JANUS_ERRORS.invalidDefinition, `Missing evaluator for ${id}.`);
 
@@ -59,6 +61,7 @@ export class RuleRegistry<Config extends object> {
           name,
           events: eventKinds,
           requires: snapshotKeys(requires, facts, 'requirements', id),
+          ...(isEnabled && { isEnabled }),
           evaluate,
         }),
       );

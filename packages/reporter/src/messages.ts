@@ -178,6 +178,10 @@ interface Messages {
   readonly titleInvalid: string;
   readonly titleType: string;
   readonly titleTooLong: string;
+  readonly commitWarning: string;
+  readonly commitFailed: string;
+  readonly commitInvalidData: string;
+  readonly disabled: string;
   readonly eventSkipped: string;
   readonly ruleSkipped: string;
 }
@@ -217,6 +221,13 @@ export const messages: Record<ReportLocale, Messages> = {
     titleType: 'Choose a PR title type listed in messages.types in the target configuration.',
     titleTooLong:
       'Shorten the full PR title, including its prefix, to fit messages.titleMaxLength.',
+    commitWarning:
+      'Relaxed mode reports a warning for this check. Review commit first lines for the type(scope)!: description format and allowed types in messages.types.',
+    commitFailed:
+      'Strict mode requires every commit to start with type(scope)!: description using a type in messages.types. Scope and ! are optional.',
+    commitInvalidData:
+      'Collect the complete commit list with a message string for every entry and retry.',
+    disabled: 'This check is disabled in the target configuration.',
     eventSkipped: 'This rule does not apply to the event.',
     ruleSkipped: 'The rule reported that it does not apply.',
   },
@@ -250,6 +261,12 @@ export const messages: Record<ReportLocale, Messages> = {
       '请使用单行标题，如 type(scope)!: 描述。范围和 ! 可省略。英文冒号后加一个空格，范围和描述首尾不留空白。',
     titleType: '请使用目标配置 messages.types 中允许的 PR 标题类型。',
     titleTooLong: '请按 messages.titleMaxLength 缩短 PR 标题，前缀也计入总长度。',
+    commitWarning:
+      'Relaxed 模式下本项仅警告。请检查各提交首行是否符合 type(scope)!: 描述，并使用 messages.types 中的类型。',
+    commitFailed:
+      'Strict 模式要求每条提交首行均符合 type(scope)!: 描述，类型须在 messages.types 中。范围和 ! 可省略。',
+    commitInvalidData: '请重新获取完整提交清单，确保每条提交的 message 都是字符串。',
+    disabled: '目标配置已关闭此项检查。',
     eventSkipped: '这条规则不适用于当前事件。',
     ruleSkipped: '规则判定当前情况不适用。',
   },
