@@ -17,7 +17,7 @@ PR 先运行目标分支对应的 `janus-branch-policy-master` 或 `janus-branch
 
 用 `npx --no-install vitest run tests/integration/branch-policy.test.ts packages/rules/tests` 复核分支治理。保留 `9007199254740992` 与 `9007199254740993` 这组字符串 ID，两者转成 JavaScript 数字后会相等。测试也核对仓库改名、来源或目标 ID 无效，以及同仓库从生产分支向整合分支同步的情况。
 
-运行 `actionlint .github/workflows/ci.yml` 检查工作流语法。实际调度、必需检查和合并按钮需按[启用步骤](bootstrap.md#pr-来源校验)在 GitHub 验证。
+运行 `actionlint .github/workflows/ci.yml .github/workflows/janus-pr.yml .github/workflows/janus-tag.yml .github/workflows/janus-release.yml` 检查工作流语法。用 `npx --no-install vitest run tests/integration/reusable-workflows.test.ts` 核对三套复用工作流的触发方式、固定引用、输入、只读权限和步骤顺序。测试隔离执行事件校验和最终判断脚本，模拟失败、取消、跳过与缺失输出。实际调度、必需检查和合并按钮需按[启用步骤](bootstrap.md#pr-来源校验)在 GitHub 验证。
 
 行覆盖率目标为整体 90%，核心、规则和配置各 95%，适配器及报告模块各 85%。当前已设置整体、核心、规则、配置、适配器和报告模块阈值。J00 校验版本、npm 发布边界和本地 Markdown 链接。后续增加规则正反例、事件契约、回归、JSON 及真实仓库验收。模拟结果与云端执行分开记录。
 

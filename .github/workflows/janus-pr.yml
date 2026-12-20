@@ -1,0 +1,75 @@
+name: Janus pull request governance
+
+on:
+  workflow_call:
+    inputs:
+      locale:
+        description: Optional report language (en or zh-CN).
+        type: string
+        required: false
+    outputs:
+      can_proceed:
+        description: Only the string true authorizes the next step.
+        value: ${{ jobs.validate.outputs.can_proceed || 'false' }}
+
+permissions:
+  contents: read
+  pull-requests: read
+
+jobs:
+  validate:
+    name: janus-pr
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    outputs:
+      can_proceed: ${{ steps.gate.outputs.can_proceed || 'false' }}
+    steps:
+      - name: Verify caller event
+        shell: node {0}
+        run: |
+          if (process.env.GITHUB_EVENT_NAME !== 'pull_request') {
+            console.error('Expected a pull_request event.');
+            process.exit(1);
+          }
+
+      - id: branch
+        uses: ArgoOak/Janus/actions/branch-name@76d97242a0dae7d4ef687386f321d4e8150bcb2a
+        with:
+          locale: ${{ inputs.locale }}
+
+      - id: source
+        uses: ArgoOak/Janus/actions/pull-request-source@76d97242a0dae7d4ef687386f321d4e8150bcb2a
+        with:
+          locale: ${{ inputs.locale }}
+
+      - id: title
+        uses: ArgoOak/Janus/actions/pull-request-title@76d97242a0dae7d4ef687386f321d4e8150bcb2a
+        with:
+          locale: ${{ inputs.locale }}
+
+      - id: commits
+        uses: ArgoOak/Janus/actions/commit-message@76d97242a0dae7d4ef687386f321d4e8150bcb2a
+        with:
+          locale: ${{ inputs.locale }}
+
+      - id: files
+        uses: ArgoOak/Janus/actions/files@76d97242a0dae7d4ef687386f321d4e8150bcb2a
+        with:
+          locale: ${{ inputs.locale }}
+
+      - id: gate
+        name: Require every check to pass
+        shell: node {0}
+        env:
+          BRANCH_RESULT: ${{ steps.branch.outcome }}:${{ steps.branch.outputs.can_proceed }}
+          SOURCE_RESULT: ${{ steps.source.outcome }}:${{ steps.source.outputs.can_proceed }}
+          TITLE_RESULT: ${{ steps.title.outcome }}:${{ steps.title.outputs.can_proceed }}
+          COMMITS_RESULT: ${{ steps.commits.outcome }}:${{ steps.commits.outputs.can_proceed }}
+          FILES_RESULT: ${{ steps.files.outcome }}:${{ steps.files.outputs.can_proceed }}
+        run: |
+          const checks = ['BRANCH_RESULT', 'SOURCE_RESULT', 'TITLE_RESULT', 'COMMITS_RESULT', 'FILES_RESULT'];
+          if (!checks.every(key => process.env[key] === 'success:true')) {
+            console.error('Janus requires an explicit passing result from every check.');
+            process.exit(1);
+          }
+          require('node:fs').appendFileSync(process.env.GITHUB_OUTPUT, 'can_proceed=true\n');

@@ -4,7 +4,7 @@
 
 Janus is a toolkit for sharing GitHub branch and tag policies across repositories. Its first release will pair importable rulesets with reusable Actions. Janus will use the same policies it publishes.
 
-**J06 · Actions integration.** Use `@janus/rules` to check branch names, PR sources, titles, commit messages, files, release versions, annotated tags and release readiness locally. The internal `@janus/config` package defines configuration types. The [v1 JSON Schema](schemas/janus.schema.json) describes the repository file. Use `parseConfigYaml(text)` to validate a single YAML 1.2 document up to 64 KiB. It returns the settings supplied in the file. Use `resolveConfig` to apply defaults and the selected preset. The internal GitHub adapter is read-only. `@janus/core` runs and aggregates rules. `@janus/reporter` renders console and Markdown reports from the same results. Ruleset JSON and callable governance workflows are planned for J06–J07. There is no published Action to install yet.
+**J06 · Actions integration.** Use `@janus/rules` to check branch names, PR sources, titles, commit messages, files, release versions, annotated tags and release readiness locally. The internal `@janus/config` package defines configuration types. The [v1 JSON Schema](schemas/janus.schema.json) describes the repository file. Use `parseConfigYaml(text)` to validate a single YAML 1.2 document up to 64 KiB. It returns the settings supplied in the file. Use `resolveConfig` to apply defaults and the selected preset. The internal GitHub adapter is read-only. `@janus/core` runs and aggregates rules. `@janus/reporter` renders console and Markdown reports from the same results. Standalone Actions and reusable workflows are available for local review. No version has been released. Ruleset JSON is planned for J07.
 
 ## Run locally
 
@@ -240,6 +240,59 @@ jobs:
 - PRs read policy from the base commit. For pushes and releases, provide an independently verified branch name in `target_branch` and its full commit SHA in `target_sha`. Never derive trust from the candidate tag or push SHA.
 - `actions/release` also requires `required_checks` from trusted policy, such as `'[{"name":"quality","appId":"123"}]'`. Substitute the actual check name and app ID. The Action verifies the version, tag, file tree and required check results together.
 - Read the report in the logs and step summary. For a `status` of `passed` or `warning`, the output `can_proceed` is the string `true`. Failures, skips and invalid inputs return `false` and a nonzero exit code. Select only enabled checks that apply to the event.
+
+## Call a reusable workflow
+
+Use separate workflow files in the calling repository. Once it can access both the workflow and its pinned Actions, replace `<reviewed-workflow-sha>` with a reviewed full commit SHA containing the workflow. Allow Janus in the caller's Actions settings. No custom secrets or candidate checkout are needed. Optionally set `locale: en` under `with`.
+
+- PR checks run in order for branch name, source, title, commits and files. Invalid sources stop the remaining steps. The complete workflow requires all five checks enabled, as in Standard and Strict. With Minimal, call A01 and A02 individually.
+- Tag pushes check the annotated tag and version. Release events run the full A08 readiness check. The example uses `published`, which can gate downstream work but cannot prevent an already published release.
+- Adapt `master` and `v*` to your policy. Before tagging, independently verify the target branch commit and update the trusted repository variable `JANUS_TARGET_SHA`. Verify it again at release time. Set `JANUS_REQUIRED_CHECKS` to the check array JSON described above. Pin targets per candidate for concurrent releases to avoid sharing a mutable SHA.
+
+```yaml
+on:
+  pull_request:
+    branches: [master, develop]
+    types: [opened, synchronize, reopened, edited, ready_for_review]
+jobs:
+  policy:
+    permissions:
+      contents: read
+      pull-requests: read
+    uses: ArgoOak/Janus/.github/workflows/janus-pr.yml@<reviewed-workflow-sha>
+```
+
+```yaml
+on:
+  push:
+    tags: ['v*']
+jobs:
+  policy:
+    permissions:
+      contents: read
+    uses: ArgoOak/Janus/.github/workflows/janus-tag.yml@<reviewed-workflow-sha>
+    with:
+      target_branch: master
+      target_sha: ${{ vars.JANUS_TARGET_SHA }}
+```
+
+```yaml
+on:
+  release:
+    types: [published]
+jobs:
+  policy:
+    permissions:
+      contents: read
+      checks: read
+    uses: ArgoOak/Janus/.github/workflows/janus-release.yml@<reviewed-workflow-sha>
+    with:
+      target_branch: master
+      target_sha: ${{ vars.JANUS_TARGET_SHA }}
+      required_checks: ${{ vars.JANUS_REQUIRED_CHECKS }}
+```
+
+Downstream jobs should declare `needs: policy` and require `needs.policy.result == 'success' && needs.policy.outputs.can_proceed == 'true'`. A skipped, cancelled or failed check or a missing output must block progression. The workflows do not modify the repository, tags or releases.
 
 ## Choose a contribution
 

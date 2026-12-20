@@ -4,7 +4,7 @@
 
 Janus 用于在多个 GitHub 仓库之间复用分支和标签保护策略。计划提供可导入的 Ruleset JSON、独立 Action 和可复用工作流。Janus 自身也将使用同一套规则。
 
-**J06 · Actions 集成。** 使用 `@janus/rules` 在本地检查分支名、PR 来源、标题、提交信息、文件、发布版本、附注标签和发布条件。`@janus/config` 已定义[配置类型](docs/architecture/configuration.md)。[v1 JSON Schema](schemas/janus.schema.json) 描述仓库配置文件的结构。使用 `parseConfigYaml(text)` 校验不超过 64 KiB 的单份 YAML 1.2 文档，返回文件中指定的配置。使用 `resolveConfig` 应用默认值和预设。内部 GitHub 适配器只执行读取操作。内部包 `@janus/core` 负责执行规则和汇总结果，`@janus/reporter` 将同一批结果渲染为控制台文本和 Markdown 报告。工作流复用和规则文件分别计划在 J06、J07 提供，暂时没有可供其他仓库安装的版本。
+**J06 · Actions 集成。** 使用 `@janus/rules` 在本地检查分支名、PR 来源、标题、提交信息、文件、发布版本、附注标签和发布条件。`@janus/config` 已定义[配置类型](docs/architecture/configuration.md)。[v1 JSON Schema](schemas/janus.schema.json) 描述仓库配置文件的结构。使用 `parseConfigYaml(text)` 校验不超过 64 KiB 的单份 YAML 1.2 文档，返回文件中指定的配置。使用 `resolveConfig` 应用默认值和预设。内部 GitHub 适配器只执行读取操作。内部包 `@janus/core` 负责执行规则和汇总结果，`@janus/reporter` 将同一批结果渲染为控制台文本和 Markdown 报告。独立 Action 和复用工作流已可在本地审阅，尚未发布。规则文件计划在 J07 提供。
 
 ## 在本机验证
 
@@ -234,6 +234,59 @@ jobs:
 - PR 从 base 提交读取配置。推送和发布必须提供独立核实的可信分支短名 `target_branch` 和完整提交 `target_sha`。不要用候选标签或推送事件的 SHA 作为信任依据。
 - `actions/release` 还需从可信策略传入 `required_checks`，如 `'[{"name":"quality","appId":"123"}]'`。替换为实际检查名和应用 ID。它同时检查版本、标签、文件树及必需检查结果。
 - 从日志和步骤摘要查看报告。输出 `status` 为 `passed` 或 `warning` 时，`can_proceed` 为字符串 `true`。失败、跳过或输入无效时返回 `false` 并以非零状态退出。只调用当前策略已启用且适用于该事件的入口。
+
+## 调用复用工作流
+
+以下三个示例分别放在调用仓库的独立工作流文件中。等工作流和引用的 Action 提交均可访问后，将 `<reviewed-workflow-sha>` 替换为含工作流的已审阅完整提交 SHA。调用仓库需允许使用 Janus。无须传递自定义密钥或检出候选代码。可在 `with` 中添加 `locale: zh-CN`。
+
+- PR 依次检查分支名、来源、标题、提交和文件。来源被拒绝时停止后续步骤。完整工作流要求这些检查全部启用，适合 Standard 和 Strict。使用 Minimal 时单独调用 A01、A02。
+- 标签推送检查附注标签和版本。发布事件用 A08 复核完整发布条件。示例中的 `published` 发生在发布之后，只能约束下游作业，无法阻止已经发生的发布。
+- 示例使用 `master` 和 `v*`。按实际配置调整。由维护者独立核实目标分支的提交，在推送标签前更新受信任的仓库变量 `JANUS_TARGET_SHA`，发布时再次核对。将 `JANUS_REQUIRED_CHECKS` 设置为上文的检查数组 JSON。并行发布时，分别固定每个候选版本的目标，避免共用可变的 SHA。
+
+```yaml
+on:
+  pull_request:
+    branches: [master, develop]
+    types: [opened, synchronize, reopened, edited, ready_for_review]
+jobs:
+  policy:
+    permissions:
+      contents: read
+      pull-requests: read
+    uses: ArgoOak/Janus/.github/workflows/janus-pr.yml@<reviewed-workflow-sha>
+```
+
+```yaml
+on:
+  push:
+    tags: ['v*']
+jobs:
+  policy:
+    permissions:
+      contents: read
+    uses: ArgoOak/Janus/.github/workflows/janus-tag.yml@<reviewed-workflow-sha>
+    with:
+      target_branch: master
+      target_sha: ${{ vars.JANUS_TARGET_SHA }}
+```
+
+```yaml
+on:
+  release:
+    types: [published]
+jobs:
+  policy:
+    permissions:
+      contents: read
+      checks: read
+    uses: ArgoOak/Janus/.github/workflows/janus-release.yml@<reviewed-workflow-sha>
+    with:
+      target_branch: master
+      target_sha: ${{ vars.JANUS_TARGET_SHA }}
+      required_checks: ${{ vars.JANUS_REQUIRED_CHECKS }}
+```
+
+下游作业声明 `needs: policy` 并要求 `needs.policy.result == 'success' && needs.policy.outputs.can_proceed == 'true'`。任何必需步骤跳过、取消、失败或缺失输出都不能放行。工作流不修改仓库、标签或发布。
 
 ## 参与开发
 
