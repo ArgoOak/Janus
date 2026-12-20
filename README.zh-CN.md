@@ -24,11 +24,15 @@ npm run check
 ```js
 import { renderReports } from '@janus/reporter';
 
-const report = renderReports([{ id: 'JANUS-PR-001', status: 'passed' }]);
+const report = renderReports([{ id: 'JANUS-PR-001', status: 'passed' }], 'zh-CN');
 process.stdout.write(report.consoleText);
 ```
 
 通过 `report.markdown` 获取 Markdown 摘要，通过 `report.summary.canProceed` 读取放行判定。报告包只返回文本和摘要，文件写入和 GitHub 发布由调用方负责。
+
+报告支持简体中文（`zh-CN`）和英文（`en`），省略第二个参数时默认使用英文。切换语言不会改变汇总结果、规则编号或错误编号。
+
+若在生成结果前抛出 `JanusError`，可从 `@janus/reporter` 导入 `formatDiagnostic`，调用 `formatDiagnostic(error.code, 'zh-CN')` 获取修复提示。请同时展示错误编号，并保持检查阻断。
 
 ## 参与开发
 
