@@ -6,8 +6,10 @@
 | npm run format:check | 只读检查格式，主动整理使用 npm run format |
 | npm run typecheck    | 严格 TypeScript 检查，不生成文件          |
 | npm test             | Vitest 与 V8 行覆盖率，零测试失败         |
-| npm run build        | 构建内部工作区，输出 ESM 和类型声明       |
+| npm run build        | 构建内部工作区和八个独立 Action           |
 | npm run check        | 按顺序执行以上五项                        |
+
+修改入口或其依赖后先执行 `npm run build:actions`，再执行 `npx --no-install vitest run tests/integration/actions.test.ts`。提交各入口的 `action.yml` 和生成的 `dist/index.cjs`，不要手改打包文件。构建脚本按实际打包依赖附带许可文本。测试把每个产物复制到独立临时目录，使用合成事件和模拟 API，检查退出码、输出、摘要和敏感信息。真实运行器、权限和工作流调度另行验证。
 
 PR 先运行目标分支对应的 `janus-branch-policy-master` 或 `janus-branch-policy-develop`。该作业只读事件字段，不检出代码、不安装依赖。通过后并行运行五项检查，构建作业还导入核心包和报告包的编译结果并生成样例报告。失败时跳过整个矩阵，保留 `janus-quality` 汇总作业明确报告失败。PR 要求来源和矩阵同时成功。手动触发及 master 推送没有 PR 来源，直接运行矩阵并汇总。
 

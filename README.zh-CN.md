@@ -200,6 +200,41 @@ export async function previewSource(repository, payload, readToken) {
 
 省略 `facts` 时按启用的检查组收集所需数据。出现异常须停止。推送和发布事件还需独立固定可信目标。权限与限制见[适配器契约](docs/architecture/github.md)。执行 `npx --no-install vitest run packages/github/tests/adapter.test.ts` 可离线验证模拟场景。
 
+## 单独调用 Action
+
+八个 Node.js 24 入口已在本机打包验证，尚未发布。下例检查 PR 来源。等含有打包产物的提交可用后，将占位符替换为审阅过的完整提交 SHA。无需检出或执行 PR 代码。
+
+```yaml
+on:
+  pull_request:
+    branches: [master, develop]
+    types: [opened, synchronize, reopened, edited, ready_for_review]
+permissions:
+  contents: read
+  pull-requests: read
+jobs:
+  check-source:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: ArgoOak/Janus/actions/pull-request-source@<reviewed-full-commit-sha>
+```
+
+| 调用路径                      | 检查内容         | 事件                 |
+| ----------------------------- | ---------------- | -------------------- |
+| `actions/branch-name`         | A01 分支名       | PR 或分支推送        |
+| `actions/pull-request-source` | A02 PR 来源      | PR                   |
+| `actions/pull-request-title`  | A03 PR 标题      | PR                   |
+| `actions/commit-message`      | A04 提交信息     | PR                   |
+| `actions/version`             | A05 版本顺序     | 标签推送或 `release` |
+| `actions/tag`                 | A06 附注标签     | 标签推送或 `release` |
+| `actions/files`               | A07 仓库文件     | PR                   |
+| `actions/release`             | A08 完整发布条件 | `release`            |
+
+- `token` 默认使用 `github.token`。授予 `contents: read`，PR 另需 `pull-requests: read`，完整发布检查另需 `checks: read`。可传 `locale`（`en`、`zh-CN`）覆盖目标配置的报告语言。
+- PR 从 base 提交读取配置。推送和发布必须提供独立核实的可信分支短名 `target_branch` 和完整提交 `target_sha`。不要用候选标签或推送事件的 SHA 作为信任依据。
+- `actions/release` 还需从可信策略传入 `required_checks`，如 `'[{"name":"quality","appId":"123"}]'`。替换为实际检查名和应用 ID。它同时检查版本、标签、文件树及必需检查结果。
+- 从日志和步骤摘要查看报告。输出 `status` 为 `passed` 或 `warning` 时，`can_proceed` 为字符串 `true`。失败、跳过或输入无效时返回 `false` 并以非零状态退出。只调用当前策略已启用且适用于该事件的入口。
+
 ## 参与开发
 
 查阅[任务索引](docs/planning/TASKS.md)，在自己的 Fork 中从 `develop` 创建 `docs/getting-started` 等任务分支，向上游 `develop` 提交 PR。仅上游发布和热修复分支可以向 `master` 提交 PR。

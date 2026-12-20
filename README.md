@@ -206,6 +206,41 @@ export async function previewSource(repository, payload, readToken) {
 
 Omit `facts` to collect all inputs needed by enabled groups. Stop on errors. For push and release events, pass an independently pinned target. See the [adapter contract](docs/architecture/github.md) for limits and permissions. Run `npx --no-install vitest run packages/github/tests/adapter.test.ts` to try the synthetic cases offline.
 
+## Run a standalone Action
+
+The eight Node.js 24 entry points have been bundled and tested locally. They are not released yet. To check a PR source once the bundles are available, replace the placeholder with the full SHA of a reviewed commit. This example does not check out or run PR code.
+
+```yaml
+on:
+  pull_request:
+    branches: [master, develop]
+    types: [opened, synchronize, reopened, edited, ready_for_review]
+permissions:
+  contents: read
+  pull-requests: read
+jobs:
+  check-source:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: ArgoOak/Janus/actions/pull-request-source@<reviewed-full-commit-sha>
+```
+
+| Path                          | Policy                  | Event                 |
+| ----------------------------- | ----------------------- | --------------------- |
+| `actions/branch-name`         | A01 Branch name         | PR or branch push     |
+| `actions/pull-request-source` | A02 Pull request source | PR                    |
+| `actions/pull-request-title`  | A03 Pull request title  | PR                    |
+| `actions/commit-message`      | A04 Commit messages     | PR                    |
+| `actions/version`             | A05 Release version     | Tag push or `release` |
+| `actions/tag`                 | A06 Annotated tag       | Tag push or `release` |
+| `actions/files`               | A07 Repository files    | PR                    |
+| `actions/release`             | A08 Release readiness   | `release`             |
+
+- `token` defaults to `github.token`. Grant `contents: read`, plus `pull-requests: read` for PRs or `checks: read` for release readiness. Set `locale` to `en` or `zh-CN` to override the target configuration's report language.
+- PRs read policy from the base commit. For pushes and releases, provide an independently verified branch name in `target_branch` and its full commit SHA in `target_sha`. Never derive trust from the candidate tag or push SHA.
+- `actions/release` also requires `required_checks` from trusted policy, such as `'[{"name":"quality","appId":"123"}]'`. Substitute the actual check name and app ID. The Action verifies the version, tag, file tree and required check results together.
+- Read the report in the logs and step summary. For a `status` of `passed` or `warning`, the output `can_proceed` is the string `true`. Failures, skips and invalid inputs return `false` and a nonzero exit code. Select only enabled checks that apply to the event.
+
 ## Choose a contribution
 
 Read the [task list](docs/planning/TASKS.md). Start a branch such as `docs/getting-started` from `develop` in your fork and submit a PR to `develop`. Only same-repository release and hotfix branches may target `master`.
