@@ -13,6 +13,8 @@
 
 ### 打包与固定引用
 
+运行 `npx --no-install vitest run tests/integration/release-artifacts.test.ts` 对照工作区和锁文件的许可、[第三方清单](../../THIRD_PARTY_NOTICES.md)与每个 Action 中的许可原文。配合 `npm run check:actions` 确认打包结果仍与源码一致。该检查不判断许可兼容性。
+
 使用含固定提交历史的 Git 克隆运行 `npm run check:actions`。它先在内存中重新打包，逐字节比对八份 `dist/index.cjs`，同时拒绝缺失和多余文件。随后读取工作流中的 `uses`，要求指定完整提交 SHA。对 Janus 自身引用，还需确认固定提交是当前提交或其祖先，并比对三份复用工作流、八份清单及八份打包文件。检查只读取本地 Git 对象，不验证上游可达性或第三方 Action 内容。浅克隆缺少固定提交时请先补全历史。
 
 CI 只让 `build` 作业检出完整历史。在运行构建前先按 SHA-256 核验 Linux 版 actionlint 1.7.12、检查工作流语法，并运行 `npm run check:actions`。使用 `npx --no-install vitest run tests/integration/distribution.test.ts` 验证固定引用、内容不一致和构建顺序。
@@ -34,6 +36,8 @@ CI 只让 `build` 作业检出完整历史。在运行构建前先按 SHA-256 �
 运行 `npx --no-install vitest run tests/integration/ruleset-example.test.ts` 执行[导入指南](../guides/rulesets.zh-CN.md)的配置示例。示例只在内存中渲染，不能将合成 ID 用于实际授权。
 
 ### 工作流调用与汇总
+
+运行 `actionlint examples/pull-request/minimal.yml examples/pull-request/full.yml` 检查两个调用示例。用 `npx --no-install vitest run tests/integration/pull-request-examples.test.ts tests/integration/actions.test.ts` 验证示例引用与仓库自身工作流一致、令牌权限只读、汇总拒绝异常输出，并将实际配置模板交给隔离运行的 Action 验证三种预设。测试数据为合成 PR 和模拟 API。
 
 PR 按以下顺序运行。前两步不检出候选代码。
 
