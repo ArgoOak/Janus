@@ -1,5 +1,9 @@
 import { readFileSync } from 'node:fs';
 import { Script } from 'node:vm';
+import { resolveConfig } from '@janus/config';
+import { executeRules, RuleRegistry, type PullRequestEvent } from '@janus/core';
+import { renderReports } from '@janus/reporter';
+import { branchNameRule, pullRequestSourceRule } from '@janus/rules';
 import { expect, it } from 'vitest';
 import { parse } from 'yaml';
 
@@ -41,8 +45,41 @@ function run(step: Step, env: Record<string, string>) {
   return { status, stderr };
 }
 
-function policy(base: string, head: string, headId = '101', baseId = '101') {
-  return run(jobs.policy.steps[0], { BASE: base, HEAD: head, HEAD_ID: headId, BASE_ID: baseId });
+const registry = new RuleRegistry([branchNameRule, pullRequestSourceRule]);
+const config = resolveConfig(undefined);
+
+// Compare the default library policy with the actual CI script for every fixture.
+// Identical names and commits must never substitute for a repository ID.
+function policy(
+  base: string,
+  head: string,
+  headId = '101',
+  baseId = '101',
+  sourceName = 'example/project',
+) {
+  const ci = run(jobs.policy.steps[0], {
+    BASE: base,
+    HEAD: head,
+    HEAD_ID: headId,
+    BASE_ID: baseId,
+  });
+  const sha = 'a'.repeat(40);
+  const event: PullRequestEvent = {
+    kind: 'pull_request',
+    number: 1,
+    title: 'Synthetic change',
+    target: { repository: { id: baseId, fullName: 'example/project' }, name: base, sha },
+    source: { repository: { id: headId, fullName: sourceName }, name: head, sha },
+  };
+  const results = executeRules(registry, { event, config });
+  const { summary } = renderReports(results);
+  expect(summary, JSON.stringify({ base, head, headId, baseId })).toMatchObject({
+    total: 2,
+    engineFailures: 0,
+    counts: { skipped: 0 },
+    canProceed: ci.status === 0,
+  });
+  return { ...ci, results };
 }
 
 it('gates the matrix on PR policy and always aggregates both results', () => {
@@ -77,6 +114,7 @@ it.each(['feature', 'fix', 'refactor', 'docs', 'test', 'perf', 'build', 'ci', 'c
     expect(policy('develop', head).status).toBe(0);
     expect(policy('develop', head, '202').status).toBe(0);
     expect(policy('master', head).status).toBe(1);
+    expect(policy('master', head, '202').status).toBe(1);
   },
 );
 
@@ -107,6 +145,56 @@ it('blocks PR #3 and allows only upstream master to sync back', () => {
   expect(policy('develop', 'master', '202').status).toBe(1);
   expect(policy('master', 'master').status).toBe(1);
 });
+
+it.each(['master', 'develop'])(
+  'rejects prohibited sources into %s from either repository',
+  (base) => {
+    for (const head of ['develop', 'spike/prototype', 'other/task']) {
+      for (const id of ['101', '202']) {
+        expect(policy(base, head, id).status).toBe(1);
+      }
+    }
+    expect(policy(base, 'master', '202').status).toBe(1);
+  },
+);
+
+it.each([
+  ['master', 'release/0.10.2'],
+  ['master', 'hotfix/1.2.3'],
+  ['develop', 'release/0.10.2'],
+  ['develop', 'hotfix/1.2.3'],
+  ['develop', 'master'],
+])('uses exact repository IDs for %s from %s even beyond safe integers', (base, head) => {
+  const target = '9007199254740992';
+  const fork = '9007199254740993';
+  const denied = policy(base, head, fork, target);
+  expect(denied.status).toBe(1);
+  expect(denied.results).toMatchObject([
+    { id: 'JANUS-BRANCH-001', status: 'passed' },
+    { id: 'JANUS-BRANCH-002', status: 'failed', reason: 'pullRequestSource.fork' },
+  ]);
+  // A rename may change the display name while preserving identity.
+  expect(policy(base, head, target, target, 'example/previous-name').status).toBe(0);
+});
+
+it.each(['', '0', '0101', '-1', '1.5', '1e2', '101 ', '１０１'])(
+  'blocks malformed repository ID %j on either side before granting task or release access',
+  (invalid) => {
+    for (const [base, head, headId, baseId] of [
+      ['develop', 'fix/task', invalid, '101'],
+      ['develop', 'fix/task', '101', invalid],
+      ['master', 'release/1.2.3', invalid, invalid],
+    ] as const) {
+      const denied = policy(base, head, headId, baseId);
+      expect(denied.status).toBe(1);
+      expect(denied.stderr).toContain('A02');
+      expect(denied.results[1]).toMatchObject({
+        status: 'failed',
+        reason: 'pullRequestSource.identity',
+      });
+    }
+  },
+);
 
 it('rejects malformed names and missing identities', () => {
   expect(policy('develop', 'fix/' + 'a'.repeat(96)).status).toBe(0);
