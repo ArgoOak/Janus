@@ -7,7 +7,7 @@
 
 Janus 用于在多个 GitHub 仓库之间复用分支和标签保护策略。提供可导入的 Ruleset JSON、独立 Action 和可复用工作流。Janus 已在自身 PR 中使用这些检查。
 
-使用 `@janus/rules` 在本地检查分支名、PR 来源、标题、提交信息、文件、发布版本、附注标签和发布条件。`@janus/config` 已定义[配置类型](docs/architecture/configuration.md)。[v1 JSON Schema](schemas/janus.schema.json) 描述仓库配置文件的结构。使用 `parseConfigYaml(text)` 校验不超过 64 KiB 的单份 YAML 1.2 文档，返回文件中指定的配置。使用 `resolveConfig` 应用默认值和预设。内部 GitHub 适配器只执行读取操作。内部包 `@janus/core` 负责执行规则和汇总结果，`@janus/reporter` 将同一批结果渲染为控制台文本和 Markdown 报告。独立 Action 和复用工作流已可在本地审阅。首个试用版本计划为 `v0.1.0`，在 `0.x` 期间升级前请核对[变更日志](CHANGELOG.md)。[共享策略](docs/architecture/configuration.md#规则集与授权主体)已在内存中定义个人与组织仓库的九条规则集，已生成[个人](rulesets/personal)与[组织](rulesets/organization)两套 JSON，默认禁用，指定用户为 Vestigor。复用前先核对并替换[用户与应用绑定](configs/ruleset-bindings.yml)，再执行 `npm run generate:rulesets`。此命令仅写入本地文件。
+使用 `@janus/rules` 在本地检查分支名、PR 来源、标题、提交信息、文件、发布版本、附注标签和发布条件。`@janus/config` 已定义[配置类型](docs/architecture/configuration.md)。[v1 JSON Schema](schemas/janus.schema.json) 描述仓库配置文件的结构。使用 `parseConfigYaml(text)` 校验不超过 64 KiB 的单份 YAML 1.2 文档，返回文件中指定的配置。使用 `resolveConfig` 应用默认值和预设。内部 GitHub 适配器只执行读取操作。内部包 `@janus/core` 负责执行规则和汇总结果，`@janus/reporter` 将同一批结果渲染为控制台文本和 Markdown 报告。独立 Action 和复用工作流已可在本地审阅。接入前请阅读 [v0.1.0 试用说明](docs/releases/v0.1.0.md)，升级前请核对[变更日志](CHANGELOG.md)。[共享策略](docs/architecture/configuration.md#规则集与授权主体)已在内存中定义个人与组织仓库的九条规则集，已生成[个人](rulesets/personal)与[组织](rulesets/organization)两套 JSON，默认禁用，指定用户为 Vestigor。复用前先核对并替换[用户与应用绑定](configs/ruleset-bindings.yml)，再执行 `npm run generate:rulesets`。此命令仅写入本地文件。
 
 ## 导入仓库规则
 
@@ -211,7 +211,7 @@ export async function previewSource(repository, payload, readToken) {
 
 ## 单独调用 Action
 
-八个 Node.js 24 入口已在本机打包验证，尚未发布。下例检查 PR 来源。等含有打包产物的提交可用后，将占位符替换为审阅过的完整提交 SHA。无需检出或执行 PR 代码。
+八个独立入口均使用 Node.js 24。下例使用固定提交的 Action 检查 PR 来源，接入前请审阅该提交。无需检出或执行 PR 代码。
 
 ```yaml
 on:
@@ -225,7 +225,7 @@ jobs:
   check-source:
     runs-on: ubuntu-latest
     steps:
-      - uses: ArgoOak/Janus/actions/pull-request-source@<reviewed-full-commit-sha>
+      - uses: ArgoOak/Janus/actions/pull-request-source@76d97242a0dae7d4ef687386f321d4e8150bcb2a
 ```
 
 | 调用路径                      | 检查内容         | 事件                 |
@@ -246,7 +246,7 @@ jobs:
 
 ## 调用复用工作流
 
-以下三个示例分别放在调用仓库的独立工作流文件中。等工作流和引用的 Action 提交均可访问后，将 `<reviewed-workflow-sha>` 替换为含工作流的已审阅完整提交 SHA。调用仓库需允许使用 Janus。无须传递自定义密钥或检出候选代码。可在 `with` 中添加 `locale: zh-CN`。
+以下三个示例分别放在调用仓库的独立工作流文件中。先审阅固定提交的工作流及其引用的 Action，并确认调用仓库可以访问两者。调用仓库需允许使用 Janus。无须传递自定义密钥或检出候选代码。可在 `with` 中添加 `locale: zh-CN`。
 
 - PR 依次检查分支名、来源、标题、提交和文件。来源被拒绝时停止后续步骤。完整工作流要求这些检查全部启用，适合 Standard 和 Strict。使用 Minimal 时单独调用 A01、A02。
 - 标签推送检查附注标签和版本。发布事件用 A08 复核完整发布条件。示例中的 `published` 发生在发布之后，只能约束下游作业，无法阻止已经发生的发布。
@@ -262,7 +262,7 @@ jobs:
     permissions:
       contents: read
       pull-requests: read
-    uses: ArgoOak/Janus/.github/workflows/janus-pr.yml@<reviewed-workflow-sha>
+    uses: ArgoOak/Janus/.github/workflows/janus-pr.yml@852643bc81fd800ba6854e9b0a4cf3f41bb5d2ea
 ```
 
 ```yaml
@@ -273,7 +273,7 @@ jobs:
   policy:
     permissions:
       contents: read
-    uses: ArgoOak/Janus/.github/workflows/janus-tag.yml@<reviewed-workflow-sha>
+    uses: ArgoOak/Janus/.github/workflows/janus-tag.yml@852643bc81fd800ba6854e9b0a4cf3f41bb5d2ea
     with:
       target_branch: master
       target_sha: ${{ vars.JANUS_TARGET_SHA }}
@@ -288,7 +288,7 @@ jobs:
     permissions:
       contents: read
       checks: read
-    uses: ArgoOak/Janus/.github/workflows/janus-release.yml@<reviewed-workflow-sha>
+    uses: ArgoOak/Janus/.github/workflows/janus-release.yml@852643bc81fd800ba6854e9b0a4cf3f41bb5d2ea
     with:
       target_branch: master
       target_sha: ${{ vars.JANUS_TARGET_SHA }}
