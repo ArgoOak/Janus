@@ -124,6 +124,9 @@ jobs:
       - name: Verify workflow pins and bundled Actions before rebuilding
         if: matrix.task == 'build'
         run: npm run check:actions
+      - name: Verify generated rulesets without rewriting them
+        if: matrix.task == 'build'
+        run: npm run check:rulesets
       - name: Run check
         run: npm run "${{ matrix.task }}"
       - name: Verify package exports

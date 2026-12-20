@@ -1,6 +1,6 @@
 # 当前进度
 
-**J06 · Actions 集成 · In Progress**
+**J07 · Rulesets · In Review**
 
 [J00 工程初始化](milestones/J00.md)已完成。合法 PR、非法来源、长期分支直推拦截与两条规则集的必需检查均已核对。同仓库合法发布或热修复进入 master 的正向场景仍待实测。
 
@@ -14,7 +14,9 @@
 
 [J05 版本与发布治理](milestones/J05.md) 已随 [PR #16](https://github.com/ArgoOak/Janus/pull/16) 合入 develop（`077f0e4`）。
 
-[J06 Actions 集成](milestones/J06.md) 的 T001 已本地提交（`0035a97`）。T002 已本地提交（`76d9724`）。T003 已本地提交（`852643b`）。T004 已本地提交（`c293d7c`）。T005 已实现工作流与打包文件一致性检查。J06 待远程验收，尚未验证真实 Fork 权限、工作流调度和取消行为。
+[J06 Actions 集成](milestones/J06.md) 已随 [PR #17](https://github.com/ArgoOak/Janus/pull/17) 合入 develop（`2b693d9`）。9 项云端检查通过。真实 Fork、取消及版本事件的验收见 [J08](milestones/J08.md)。
+
+[J07 Rulesets](milestones/J07.md) 的四项实现已完成，进入评审。包含[双语导入指南](../guides/rulesets.zh-CN.md)、可运行示例和 18 份默认禁用的 JSON。尚未导入或更改线上规则。下一阶段为 [J08 自身治理验收](milestones/J08.md)。
 
 每次本地提交和远程推送分别获得明确授权。执行前阅读[开发规则](../../AGENTS.md)和[测试说明](../development/testing.md)。
 

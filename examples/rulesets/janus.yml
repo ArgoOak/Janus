@@ -1,0 +1,8 @@
+# Example for repositories with a different release branch and version prefix.
+version: 1
+preset: Standard
+branches:
+  production: stable
+  integration: develop
+tags:
+  prefix: rel-

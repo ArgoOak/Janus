@@ -1,0 +1,11 @@
+{
+  "name": "protect-tag-history",
+  "target": "tag",
+  "conditions": { "ref_name": { "include": ["refs/tags/v*"], "exclude": [] } },
+  "rules": [
+    { "type": "update", "parameters": { "update_allows_fetch_and_merge": false } },
+    { "type": "deletion" }
+  ],
+  "bypass_actors": [],
+  "enforcement": "disabled"
+}

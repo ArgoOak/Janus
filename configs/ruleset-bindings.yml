@@ -1,0 +1,24 @@
+# Deployment inputs for Vestigor's personal repositories and ArgoOak/Janus.
+# Replace both sets with independently verified identities before reuse.
+personal:
+  scope: personal
+  owner: Vestigor
+  owners:
+    - login: Vestigor
+      id: 150061940
+  roles:
+    merge: Vestigor
+    release: Vestigor
+    tag: Vestigor
+  actionsAppId: 15368
+organization:
+  scope: organization
+  owner: ArgoOak
+  owners:
+    - login: Vestigor
+      id: 150061940
+  roles:
+    merge: Vestigor
+    release: Vestigor
+    tag: Vestigor
+  actionsAppId: 15368

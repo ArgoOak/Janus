@@ -118,7 +118,22 @@ Minimal 保留 `Relaxed` 作为提交模式，只有显式启用 `checks.commitM
 
 例如，文件只设置 `branches.production: develop` 时，默认整合分支仍为 `develop`，触发 012。选择 Minimal 后同时关闭 `branchName` 和 `pullRequestSource` 会触发 018。只关闭其中一项仍允许执行另一项。
 
-生成规则文件时以一份策略定义为准，区分个人与组织的权限主体。核对规则与已配置的分支名称、检查名称及来源，发现冲突时停止。
+## 规则集与授权主体
+
+[共享策略](../../scripts/ruleset-policy.ts)的 `defineRulesets(file, bindings)` 调用 `resolveConfig`，返回六条分支规则集和三条标签规则集的内存定义。完整工作流要求八个检查组全部启用。分支名、任务前缀和标签前缀来自生效配置。规则集名称是稳定标识，实际目标由 `conditions.ref_name` 指定。长期分支须在启用创建限制前存在。
+
+`bindings` 是维护者独立核实的输入，不在候选 PR 或 `.github/janus.yml` 中解析。
+
+| 字段             | 约束                                                                                                                                              |
+| ---------------- | ------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `scope`、`owner` | `personal` 对应个人所有者登录名，`organization` 对应组织登录名。                                                                                  |
+| `owners`         | 已核实的用户记录，含登录名 `login` 和数字用户 ID `id`。个人仓库只接受所有者本人。组织仓库只列出获准管理仓库的组织所有者，不能把组织本身当作用户。 |
+| `roles`          | `merge`、`release`、`tag` 各指定一个名单内的登录名。允许同一人担任多项职责。Janus 三项均指定 Vestigor。                                           |
+| `actionsAppId`   | 必需检查来源 GitHub Actions 的应用 ID，来自可信检查记录。不要填写工作流运行 ID、安装 ID 或用户 ID。                                               |
+
+登录名忽略大小写。重复登录名、重复 ID、缺失角色、未知字段和非正安全整数 ID 均阻断解析。策略无法离线证明真实的组织成员资格或 ID 归属，维护者须在导入前核对。按 [GitHub Rulesets 接口](https://docs.github.com/en/rest/repos/rules) 只输出指定的 `User` 主体，模式见[绕过权限与记录](../development/bootstrap.md#绕过权限与记录)。
+
+每个长期分支要求目标对应的 `janus-branch-policy-<分支名>`、`janus-governance` 和 `janus-quality`。自定义分支名时须同步核对调用方的触发分支和检查名称。导入前核对各目标的真实成功记录和来源。策略定义本身不启用线上保护。
 
 ## 敏感路径
 
