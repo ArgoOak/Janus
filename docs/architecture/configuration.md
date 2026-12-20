@@ -1,11 +1,11 @@
 # 配置设计
 
-J02-T001 在内部包 `@janus/config` 中定义配置类型和只读常量。J02-T002 提供 [v1 JSON Schema](../../schemas/janus.schema.json)。当前在测试中校验配置对象，尚未从目标提交加载 `.github/janus.yml` 或合并默认值。
+J02-T001 在内部包 `@janus/config` 中定义配置类型和只读常量。J02-T002 提供 [v1 JSON Schema](../../schemas/janus.schema.json)。J02-T003 提供目标配置读取接口和 YAML 解析器。默认值合并和 GitHub 适配器尚未接入。
 
 ## 配置数据模型
 
 - `ConfigFile` 描述经过校验的仓库文件。文件存在时须声明数字 `version: 1`，其余字段以及各组内的字段可省略。文件缺失由加载器单独表示，空对象不能替代缺失文件。
-- `AuthorizedInputs` 仅声明报告语言 `locale`。后续加载器须显式检查允许的字段，禁止直接展开调用方对象或使用 PR 头部提交的配置。
+- `AuthorizedInputs` 仅声明报告语言 `locale`。后续合并时须显式检查允许的字段，禁止直接展开调用方对象或使用 PR 头部提交的配置。
 - `ResolvedConfig` 写全每一项生效值，供 `JanusInput<ResolvedConfig>` 和 `RuleRegistry<ResolvedConfig>` 使用。只读类型限制编译期写入。外部输入仍应从 `unknown` 开始校验。
 
 | 字段                   | 含义                                                                                                                                                    |
@@ -38,6 +38,20 @@ const project = {
 长度上限必须是正的 JavaScript 安全整数。名称、前缀和列表元素须包含非空白字符。列表元素不可重复，任务类型与提交类型列表至少包含一项。项目专属敏感路径列表可以为空。校验时保持输入不变，不自动纠正类型或填充默认值。
 
 通过结构校验后仍需检查分支名格式、路径是否合法以及规则之间的冲突。例如，`branches.production` 和 `branches.integration` 如果相同，结构仍然有效，后续语义校验须拒绝这种组合。
+
+## 目标配置读取与 YAML 校验
+
+`loadTargetConfig(event, read)` 只从规范化事件的 `target` 取得仓库 ID 和完整提交 SHA，向受信任的 `ConfigReader` 传入 `{ repositoryId, sha, path: '.github/janus.yml' }`。同仓库和 Fork PR 使用相同的读取流程。读取器不得从来源分支、当前工作目录或可移动的分支名回退读取。
+
+| 读取结果                                       | 加载行为                                                       |
+| ---------------------------------------------- | -------------------------------------------------------------- |
+| `{ kind: 'found', text }`                      | 交给 `parseConfigYaml(text)`，成功后返回部分配置 `ConfigFile`  |
+| `{ kind: 'missing' }`                          | 仅在确认目标文件不存在时返回 `undefined`，供后续合并选择默认值 |
+| 无法核实目标、权限不足、网络异常或返回格式错误 | 阻断并报告读取失败，不能当作文件缺失                           |
+
+`parseConfigYaml` 接受单份 YAML 1.2 文本，按 UTF-8 计最多 64 KiB。适配器也应在读取时限制大小。解析器拒绝重复键、非字符串键、合并键、显式标签、锚点、别名、空字符和解析告警。转为普通对象前限制语法树路径长度为 8（含文档及键值对节点）。随后使用随 Janus 提供的 v1 契约校验，空文件或仅有注释的文件均无效。
+
+失败时抛出 `JanusError`，保留[固定错误编号](rule-engine.md#错误分类与稳定编号)，报告层提供中英文提示。读取器异常、文件正文及解析库的原始错误不进入诊断。未解析的默认值、外部授权输入和仓库配置由后续合并步骤分别处理。
 
 ## 预设与合并计划
 

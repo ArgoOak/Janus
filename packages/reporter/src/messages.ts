@@ -24,6 +24,22 @@ const diagnostics = {
     en: 'Check the selected rule IDs against the registry.',
     'zh-CN': '清单引用了未注册的规则，请核对规则编号和注册表。',
   },
+  [JANUS_ERRORS.invalidYaml.code]: {
+    en: 'Use one valid YAML 1.2 document without duplicate keys, anchors, aliases, merge keys or explicit tags.',
+    'zh-CN': '请使用单份 YAML 1.2 文档，移除重复键、锚点、别名、合并键和显式标签。',
+  },
+  [JANUS_ERRORS.configTooLarge.code]: {
+    en: 'Reduce the UTF-8 configuration file to at most 64 KiB.',
+    'zh-CN': '请将 UTF-8 配置文件缩减至 64 KiB 以内。',
+  },
+  [JANUS_ERRORS.invalidConfigFile.code]: {
+    en: 'Check the configuration version, field names and values against the Janus schema.',
+    'zh-CN': '请按 Janus 配置契约核对版本号、字段名和字段值。',
+  },
+  [JANUS_ERRORS.configReadFailed.code]: {
+    en: 'Verify the target repository ID, commit SHA and read access to .github/janus.yml.',
+    'zh-CN': '请核对目标仓库 ID、提交 SHA 和 .github/janus.yml 的读取权限。',
+  },
   [JANUS_ERRORS.invalidRepositoryId.code]: {
     en: 'Use positive decimal repository IDs without leading zeros.',
     'zh-CN': '请将仓库 ID 写成不带前导零的十进制正整数字符串。',

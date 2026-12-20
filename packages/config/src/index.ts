@@ -62,3 +62,5 @@ export interface ResolvedConfig extends PolicySections {
   readonly preset: Preset;
   readonly locale: Locale;
 }
+
+export { loadTargetConfig, parseConfigYaml, type ConfigReader } from './loader.js';
