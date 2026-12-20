@@ -83,6 +83,11 @@ const diagnostics = {
     en: 'Enable at least one check group in the resolved policy.',
     'zh-CN': '请在合并后的配置中至少启用一组检查。',
   },
+  [JANUS_ERRORS.unsupportedConfigVersion.code]: {
+    en: 'This Janus build supports configuration version 1 only. Use a compatible build or review the file against the v1 schema before changing its version.',
+    'zh-CN':
+      '当前 Janus 仅支持配置版本 1。请使用兼容的 Janus 版本，或按 v1 契约核对文件后再修改版本号。',
+  },
   [JANUS_ERRORS.invalidRepositoryId.code]: {
     en: 'Use positive decimal repository IDs without leading zeros.',
     'zh-CN': '请将仓库 ID 写成不带前导零的十进制正整数字符串。',

@@ -74,7 +74,7 @@ describe('YAML configuration', () => {
     '{}',
     '[]',
     'version: "1"',
-    'version: 2',
+    'version: 0',
     'version: 1\nextra: private-value',
     'version: 1\n__proto__: {files: true}',
     'version: 1\nchecks: {files: off}',

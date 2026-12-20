@@ -49,6 +49,7 @@ describe('stable error identifiers', () => {
       invalidSensitivePath: 'JANUS-ERR-CONFIG-016',
       invalidTagPrefix: 'JANUS-ERR-CONFIG-017',
       noEnabledChecks: 'JANUS-ERR-CONFIG-018',
+      unsupportedConfigVersion: 'JANUS-ERR-CONFIG-019',
       invalidRepositoryId: 'JANUS-ERR-INPUT-001',
       invalidEvent: 'JANUS-ERR-INPUT-002',
       missingFacts: 'JANUS-ERR-INPUT-003',

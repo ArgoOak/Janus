@@ -27,6 +27,8 @@ PR 先运行目标分支对应的 `janus-branch-policy-master` 或 `janus-branch
 
 用 `npx --no-install vitest run packages/config/tests/validate.test.ts` 验证[合并后的配置](../architecture/configuration.md#格式与规则冲突校验)。反例先通过 YAML 和结构校验，再断言合并阶段的具体错误编号，避免用解析失败代替冲突检测。
 
+用 `npx --no-install vitest run packages/config/tests/version.test.ts` 复核[配置版本兼容性](../architecture/configuration.md#配置版本兼容性)。分别从 YAML、程序传入的对象和模拟目标读取器验证，确保版本不受支持时保留专用错误编号。
+
 配置模型和契约测试中的 `expectTypeOf` 断言由 `npm run typecheck` 验证。单独运行 Vitest 只验证运行时行为，完整复核使用 `npm run check`。
 
 根目录类型检查和 Vitest 将 `@janus/config`、`@janus/core` 和 `@janus/reporter` 解析到源码，独立 CI 任务可在没有 `dist` 的工作区运行。配置包和报告包的构建配置清空源码映射，通过核心包导出的声明检查依赖。首次构建在根目录运行 `npm run build`，生成三个包的产物，核心包必须先于配置包和报告包构建。

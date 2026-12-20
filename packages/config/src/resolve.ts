@@ -8,7 +8,7 @@ import {
   type Preset,
   type ResolvedConfig,
 } from './model.js';
-import { validateConfigFile } from './loader.js';
+import { isDataRecord, validateConfigFile } from './contract.js';
 import { validatePolicy } from './validate.js';
 
 const defaults: ResolvedConfig = {
@@ -73,28 +73,6 @@ const profiles: Record<Preset, Pick<ResolvedConfig, 'checks' | 'messages'>> = {
   Strict: { checks: defaults.checks, messages: { ...defaults.messages, commitMode: 'Strict' } },
 };
 
-// JSON Schema cannot distinguish an absent optional field from an own undefined value.
-// Inspect descriptors before validation so inherited settings and getters are never applied.
-function isDataRecord(value: unknown): value is Record<string, unknown> {
-  if (!value || typeof value !== 'object') return false;
-  const prototype: unknown = Object.getPrototypeOf(value);
-  if (prototype !== Object.prototype && prototype !== null) return false;
-  return Reflect.ownKeys(value).every((key) => {
-    const field = Object.getOwnPropertyDescriptor(value, key);
-    return typeof key === 'string' && field?.enumerable && field.value !== undefined;
-  });
-}
-
-function checkedFile(value: unknown): ConfigFile {
-  if (
-    !isDataRecord(value) ||
-    Object.values(value).some((section) => typeof section === 'object' && !isDataRecord(section))
-  ) {
-    throw new JanusError(JANUS_ERRORS.invalidConfigFile, 'Expected plain configuration data.');
-  }
-  return validateConfigFile(value);
-}
-
 function callerLocale(inputs: unknown): Locale | undefined {
   if (isDataRecord(inputs)) {
     const keys = Object.keys(inputs);
@@ -113,7 +91,7 @@ export function resolveConfig(
   inputs: AuthorizedInputs = {},
 ): ResolvedConfig {
   const file: ConfigFile =
-    targetFile === undefined ? { version: CONFIG_VERSION } : checkedFile(targetFile);
+    targetFile === undefined ? { version: CONFIG_VERSION } : validateConfigFile(targetFile);
   const preset = file.preset ?? defaults.preset;
   const profile = profiles[preset];
   const branches = { ...defaults.branches, ...file.branches };

@@ -25,6 +25,7 @@ export const JANUS_ERRORS = Object.freeze({
   invalidSensitivePath: define('CONFIG', '016'),
   invalidTagPrefix: define('CONFIG', '017'),
   noEnabledChecks: define('CONFIG', '018'),
+  unsupportedConfigVersion: define('CONFIG', '019'),
   invalidRepositoryId: define('INPUT', '001'),
   invalidEvent: define('INPUT', '002'),
   missingFacts: define('INPUT', '003'),

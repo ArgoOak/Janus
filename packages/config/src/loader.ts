@@ -1,12 +1,10 @@
 import { Buffer } from 'node:buffer';
 import { JANUS_ERRORS, JanusError, type JanusEvent } from '@janus/core';
-import { Ajv2020 } from 'ajv/dist/2020.js';
 import { isAlias, isScalar, parseDocument, visit } from 'yaml';
-import schema from '../../../schemas/janus.schema.json' with { type: 'json' };
+import { validateConfigFile } from './contract.js';
 import type { ConfigFile } from './model.js';
 
 const path = '.github/janus.yml';
-const validate = new Ajv2020({ strict: true, ownProperties: true }).compile<ConfigFile>(schema);
 
 /** Only a confirmed missing file may be reported as absent. Reject all other read failures. */
 export type ConfigReader = (request: {
@@ -66,17 +64,6 @@ export function parseConfigYaml(source: string): ConfigFile {
     throw new JanusError(JANUS_ERRORS.invalidYaml, 'Invalid or unsupported YAML.');
   }
   return validateConfigFile(value);
-}
-
-/** Reuse the same schema for YAML and programmatic configuration. */
-export function validateConfigFile(value: unknown): ConfigFile {
-  if (!validate(value)) {
-    throw new JanusError(
-      JANUS_ERRORS.invalidConfigFile,
-      'Configuration does not match the schema.',
-    );
-  }
-  return value;
 }
 
 /** Pin the read to the trusted target, including for same-repository pull requests. */

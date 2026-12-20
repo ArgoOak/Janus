@@ -147,7 +147,7 @@ describe('configuration resolution', () => {
   it.each([
     null,
     {},
-    { version: 2 },
+    { version: 0 },
     { version: 1, checks: { files: undefined } },
     { version: 1, branches: { taskTypes: undefined } },
     { version: 1, preset: undefined },
