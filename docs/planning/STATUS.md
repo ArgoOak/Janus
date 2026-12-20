@@ -1,6 +1,6 @@
 # 当前进度
 
-**J07 · Rulesets · In Review**
+**J08 · 自身治理验收 · In Review**
 
 [J00 工程初始化](milestones/J00.md)已完成。合法 PR、非法来源、长期分支直推拦截与两条规则集的必需检查均已核对。同仓库合法发布或热修复进入 master 的正向场景仍待实测。
 
@@ -16,7 +16,9 @@
 
 [J06 Actions 集成](milestones/J06.md) 已随 [PR #17](https://github.com/ArgoOak/Janus/pull/17) 合入 develop（`2b693d9`）。9 项云端检查通过。真实 Fork、取消及版本事件的验收见 [J08](milestones/J08.md)。
 
-[J07 Rulesets](milestones/J07.md) 的四项实现已完成，进入评审。包含[双语导入指南](../guides/rulesets.zh-CN.md)、可运行示例和 18 份默认禁用的 JSON。尚未导入或更改线上规则。下一阶段为 [J08 自身治理验收](milestones/J08.md)。
+[J07 Rulesets](milestones/J07.md) 已随 [PR #18](https://github.com/ArgoOak/Janus/pull/18) 合入 develop（`abbcc36`）。[双语导入指南](../guides/rulesets.zh-CN.md)、配置示例与 18 份默认禁用的 JSON 已合入。
+
+[J08 自身治理验收](milestones/J08.md) 已核对 PR #18 的成功与取消运行。九条规则已启用，两个长期分支各要求三项检查，仓库所有者已核对绕过名单。已串联验证来源、治理和工程质量三项检查。线上证据与待测场景按任务单独记录。离线恢复演练完成，待本阶段 PR 核验三项必需检查及合并留痕。
 
 每次本地提交和远程推送分别获得明确授权。执行前阅读[开发规则](../../AGENTS.md)和[测试说明](../development/testing.md)。
 

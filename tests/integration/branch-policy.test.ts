@@ -262,6 +262,36 @@ it.each([
   expect(run(jobs.quality.steps[0], { EVENT, POLICY, GOVERNANCE, RESULT }).status).toBe(expected);
 });
 
+// Feed the real source verdict into both CI summaries. Only external job results are simulated.
+it.each([
+  ['develop', 'feature/rulesets', '101', 'success', 'true', 'success', [0, 0, 0]],
+  ['develop', 'fix/fork', '202', 'success', 'true', 'success', [0, 0, 0]],
+  ['master', 'release/1.0.0', '101', 'success', 'true', 'success', [0, 0, 0]],
+  ['develop', 'hotfix/1.0.1', '101', 'success', 'true', 'success', [0, 0, 0]],
+  ['master', 'develop', '101', 'skipped', '', 'skipped', [1, 1, 1]],
+  ['master', 'release/1.0.0', '202', 'skipped', '', 'skipped', [1, 1, 1]],
+  ['develop', 'test/missing', '101', 'success', '', 'skipped', [0, 1, 1]],
+  ['develop', 'test/denied', '101', 'success', 'false', 'skipped', [0, 1, 1]],
+  ['master', 'hotfix/1.0.1', '101', 'cancelled', '', 'skipped', [0, 1, 1]],
+  ['develop', 'test/matrix', '101', 'success', 'true', 'failure', [0, 0, 1]],
+  ['master', 'release/1.2.3', '101', 'success', 'true', '', [0, 0, 1]],
+] as const)(
+  'checks all required outcomes for %s from %s (repo %s)',
+  (base, head, id, REVIEW, APPROVED, RESULT, expected) => {
+    const source = policy(base, head, id).status;
+    const POLICY = source === 0 ? 'success' : 'failure';
+    const governance = run(jobs.governance.steps[0], { POLICY, REVIEW, APPROVED }).status;
+    const GOVERNANCE = governance === 0 ? 'success' : 'failure';
+    const quality = run(jobs.quality.steps[0], {
+      EVENT: 'pull_request',
+      POLICY,
+      GOVERNANCE,
+      RESULT,
+    }).status;
+    expect([source, governance, quality]).toEqual(expected);
+  },
+);
+
 it('uses the standard policy without local overrides', () => {
   const repo = parseConfigYaml(readFileSync('.github/janus.yml', 'utf8'));
   expect(repo).toEqual({ version: 1, preset: 'Standard' });

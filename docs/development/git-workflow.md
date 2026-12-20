@@ -21,4 +21,12 @@ PR 标题遵循 Conventional Commits，范围可选，允许破坏性变更标�
 
 Janus 使用 [CODEOWNERS](../../.github/CODEOWNERS) 请求 `@Vestigor` 评审他人的非草稿 PR。该文件须已存在于 PR 目标分支。首次引入文件的 PR 由维护者手动检查。
 
-单人维护阶段要求 0 人批准。自动请求评审不授予合并权限。合并人必须具备仓库写权限，并列入 [`restrict-merge` 的仅限 PR 绕过名单](bootstrap.md#绕过权限与记录)。Janus 仅指定 `@Vestigor`。合并前仍须通过[目标分支来源校验](bootstrap.md#pr-来源校验)和 `janus-quality`、解决讨论并满足目标分支的其他要求。若页面提示手动绕过，仅在确认唯一需绕过的条目是 `restrict-merge` 的更新限制时操作。不得绕过其他保护。合并后核对 Rule Insights。
+单人维护阶段要求 0 人批准。自动请求评审不授予合并权限。合并人必须具备仓库写权限，并列入 [`restrict-merge` 的仅限 PR 绕过名单](bootstrap.md#绕过权限与记录)。Janus 仅指定 `@Vestigor`。
+
+合并前核对三项必需检查均由 GitHub Actions 报告成功。
+
+- [目标分支来源校验](bootstrap.md#pr-来源校验)按目标选择 `janus-branch-policy-develop` 或 `janus-branch-policy-master`。
+- `janus-governance` 确认 PR 治理流程通过。
+- `janus-quality` 确认来源、治理及工程检查全部通过。
+
+检查缺失时暂停合并，先核对目标分支、检查名称、来源和运行提交。解决全部讨论并满足目标分支的其他要求后再合并。若页面提示手动绕过，仅在确认唯一需绕过的条目是 `restrict-merge` 的更新限制时操作。不得绕过其他保护。合并后核对 Rule Insights。
