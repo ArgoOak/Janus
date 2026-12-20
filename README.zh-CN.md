@@ -4,7 +4,7 @@
 
 Janus 用于在多个 GitHub 仓库之间复用分支和标签保护策略。计划提供可导入的 Ruleset JSON、独立 Action 和可复用工作流。Janus 自身也将使用同一套规则。
 
-**J04 · 提交与仓库治理。** 使用 `@janus/rules` 在本地检查分支名、PR 来源、标题、提交信息和文件。`@janus/config` 已定义[配置类型](docs/architecture/configuration.md)。[v1 JSON Schema](schemas/janus.schema.json) 描述仓库配置文件的结构。使用 `parseConfigYaml(text)` 校验不超过 64 KiB 的单份 YAML 1.2 文档，返回文件中指定的配置。使用 `resolveConfig` 应用默认值和预设。GitHub 读取尚未接入。内部包 `@janus/core` 负责执行规则和汇总结果，`@janus/reporter` 将同一批结果渲染为控制台文本和 Markdown 报告。工作流复用和规则文件分别计划在 J06、J07 提供，暂时没有可供其他仓库安装的版本。
+**J05 · 版本与发布治理。** 使用 `@janus/rules` 在本地检查分支名、PR 来源、标题、提交信息、文件和发布版本。`@janus/config` 已定义[配置类型](docs/architecture/configuration.md)。[v1 JSON Schema](schemas/janus.schema.json) 描述仓库配置文件的结构。使用 `parseConfigYaml(text)` 校验不超过 64 KiB 的单份 YAML 1.2 文档，返回文件中指定的配置。使用 `resolveConfig` 应用默认值和预设。GitHub 读取尚未接入。内部包 `@janus/core` 负责执行规则和汇总结果，`@janus/reporter` 将同一批结果渲染为控制台文本和 Markdown 报告。工作流复用和规则文件分别计划在 J06、J07 提供，暂时没有可供其他仓库安装的版本。
 
 ## 在本机验证
 
@@ -102,6 +102,36 @@ A07 的 `fileRules` 包含四项文件检查。试着将示例里的 `content` �
 报告支持简体中文（`zh-CN`）和英文（`en`），省略第二个参数时默认使用英文。切换语言不会改变汇总结果、规则编号或错误编号。
 
 若在生成结果前抛出 `JanusError`，可从 `@janus/reporter` 导入 `formatDiagnostic`，调用 `formatDiagnostic(error.code, 'zh-CN')` 获取修复提示。请同时展示错误编号，并保持检查阻断。
+
+## 检查候选版本
+
+构建后在仓库根目录独立运行以下 ES 模块。示例使用模拟数据，不会创建标签。
+
+```js
+import { resolveConfig } from '@janus/config';
+import { executeRules, RuleRegistry } from '@janus/core';
+import { renderReports } from '@janus/reporter';
+import { versionRule } from '@janus/rules';
+
+const target = {
+  repository: { id: '101', fullName: 'example/project' },
+  name: 'release/1.2.4',
+  sha: 'a'.repeat(40),
+};
+const event = {
+  kind: 'tag',
+  target,
+  tag: { name: 'v1.2.4-rc.1', commitSha: target.sha, annotated: true },
+};
+const facts = { versions: ['2.0.0', '1.2.4-beta.10', '1.2.3'] };
+const config = resolveConfig(undefined);
+const results = executeRules(new RuleRegistry([versionRule]), { config, event, facts });
+console.log(renderReports(results, 'zh-CN').consoleText);
+```
+
+同一补丁版本的 `rc.1` 晚于 `beta.10`，而 `2.0` 版本线不影响 `1.2` 的维护，因此候选版本通过。将标签改为 `v1.2.4-beta.10` 可验证重复版本，改为 `v1.2.4-beta.9` 可验证版本回退。
+
+历史清单应包含所有既有发布和预发布，版本号不带标签前缀。使用 `release` 事件时，还要将 `event.version` 设为去掉前缀的完整版本号。[A05](docs/architecture/rule-engine.md#a05-版本检查) 只检查版本。标签来源和发布条件由后续任务检查。
 
 ## 参与开发
 

@@ -181,6 +181,12 @@ interface Messages {
   readonly commitWarning: string;
   readonly commitFailed: string;
   readonly commitInvalidData: string;
+  readonly versionPrefix: string;
+  readonly versionInvalid: string;
+  readonly versionMismatch: string;
+  readonly versionHistory: string;
+  readonly versionDuplicate: string;
+  readonly versionRegression: string;
   readonly disabled: string;
   readonly invalidFileData: string;
   readonly sensitiveFile: string;
@@ -238,6 +244,15 @@ export const messages: Record<ReportLocale, Messages> = {
       'Strict mode requires every commit to start with type(scope)!: description using a type in messages.types. Scope and ! are optional.',
     commitInvalidData:
       'Collect the complete commit list with a message string for every entry and retry.',
+    versionPrefix: 'Use the configured tags.prefix followed by a version in the short tag name.',
+    versionInvalid:
+      'Use X.Y.Z with optional -alpha.N, -beta.N or -rc.N. Start N at 1 and omit leading zeros and build metadata.',
+    versionMismatch: 'Set the release version to the tag version without its configured prefix.',
+    versionHistory:
+      'Collect all previous versions without tag prefixes, including prereleases. Check each version format.',
+    versionDuplicate: 'This version already exists. Choose an unused version on the release line.',
+    versionRegression:
+      'Choose a higher patch, stage or sequence on this major.minor line. Stages advance from alpha to beta to rc to stable.',
     disabled: 'This check is disabled in the target configuration.',
     invalidFileData:
       'Collect valid repository paths, complete changed text and the matching candidate tree with placeholder byte sizes.',
@@ -287,6 +302,14 @@ export const messages: Record<ReportLocale, Messages> = {
     commitFailed:
       'Strict 模式要求每条提交首行均符合 type(scope)!: 描述，类型须在 messages.types 中。范围和 ! 可省略。',
     commitInvalidData: '请重新获取完整提交清单，确保每条提交的 message 都是字符串。',
+    versionPrefix: '请使用标签短名，先写配置中的 tags.prefix，再写版本号。',
+    versionInvalid:
+      '请使用 X.Y.Z，可附加 -alpha.N、-beta.N 或 -rc.N。序号从 1 开始，各段不加前导零，不附加构建信息。',
+    versionMismatch: '请将发布版本设为去掉配置前缀后的标签版本。',
+    versionHistory: '请提供完整的历史版本列表，包含预发布，移除标签前缀并核对各项格式。',
+    versionDuplicate: '该版本已存在，请在当前版本线上选择未使用的新版本。',
+    versionRegression:
+      '请在同一主次版本线上提高补丁号、阶段或序号。阶段顺序为 alpha、beta、rc、正式版。',
     disabled: '目标配置已关闭此项检查。',
     invalidFileData: '请核对仓库相对路径，补齐变更文本和对应候选文件树，并提供占位文件的字节数。',
     sensitiveFile: '请移除敏感文件变更，核对 files.sensitivePaths 以及重命名前后的路径。',

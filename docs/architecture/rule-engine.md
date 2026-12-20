@@ -102,6 +102,25 @@ A02 与 A01 共用来源分类。即使关闭 A01，版本号格式错误或额�
 
 每批提交只产生一个结果。首行违规使用 `commitMessage.invalid`，`actual` 为违规数的十进制字符串，`expected` 为 `0`。报告不回显原始消息或提交 SHA。清单缺失或类型错误时执行器返回 `executor.missingFacts`。条目不可读时规则返回 `commitMessage.invalidData`。警告不能抵消其他检查的失败。
 
+## A05 版本检查
+
+`@janus/rules` 导出 `versionRule`（`JANUS-VERSION-001`）。适用于 `tag` 和 `release` 事件。Standard、Strict 默认启用，Minimal 默认关闭。关闭 `checks.version` 后不请求历史清单。分支版本段仍由 A01 和 A02 独立检查。
+
+- `event.tag.name` 为短名，按字面匹配 `tags.prefix`（默认 `v`）。去掉一次前缀后应为 `X.Y.Z`，可附加 `-alpha.N`、`-beta.N` 或 `-rc.N`。仅允许 ASCII 十进制数字，X、Y、Z 可为零，N 为正整数。各段禁止前导零。Janus 的发布格式不接受构建元数据及其他预发布标识。
+- `release` 的 `event.version` 与去掉前缀后的版本号完全相同。附注、来源和指向由 A06 检查。
+- `facts.versions` 提供本次操作之前的完整版本清单，包含预发布，使用不带前缀的版本号。适配器应按事件身份区分当前操作和既有记录，不能按候选版本号过滤历史，否则会漏报重复发布。首次发布传已确认的空数组。分页不完整或读取失败时省略集合，执行器按缺少事实阻断。
+- 按 `X.Y` 区分版本线，候选必须高于同线全部历史记录。依次比较补丁号、阶段（alpha → beta → rc → 正式版）、阶段内序号。允许跳号和跳阶段。数字按位数和字典序比较，避免精度损失。历史无需排序，原清单保持不变。
+
+| 原因                                | 处理                                               |
+| ----------------------------------- | -------------------------------------------------- |
+| `version.prefix`、`version.invalid` | 核对短名的前缀和版本格式。                         |
+| `version.mismatch`                  | 核对发布版本与标签是否一致。                       |
+| `version.history`                   | 修正格式不合法的历史数据，包括其他版本线的记录。   |
+| `version.duplicate`                 | 候选已存在。即使有更高的历史版本，也优先提示重复。 |
+| `version.regression`                | 候选低于同线已有版本。                             |
+
+报告只给出固定提示，不回显标签和历史数据。[使用示例](../../README.zh-CN.md#检查候选版本)演示并行维护和两种拒绝结果。
+
 ## A07 文件检查
 
 `@janus/rules` 导出 `fileRules`。使用 `new RuleRegistry([...fileRules])` 一次登记四条规则。它们只处理 PR，共用可信目标配置中的 `checks.files` 开关。每条规则独立报告结果，路径、文件内容和冲突标签不会进入报告。

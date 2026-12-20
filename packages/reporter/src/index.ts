@@ -88,6 +88,22 @@ function detail(result: RuleResult, locale: ReportLocale): string {
       return result.status === 'warning' ? text.commitWarning : text.commitFailed;
     }
   }
+  if (result.id === 'JANUS-VERSION-001' && result.status === 'failed') {
+    switch (result.reason) {
+      case 'version.prefix':
+        return text.versionPrefix;
+      case 'version.invalid':
+        return text.versionInvalid;
+      case 'version.mismatch':
+        return text.versionMismatch;
+      case 'version.history':
+        return text.versionHistory;
+      case 'version.duplicate':
+        return text.versionDuplicate;
+      case 'version.regression':
+        return text.versionRegression;
+    }
+  }
   if (result.status === 'failed' && result.id.startsWith('JANUS-REPO-')) {
     switch (result.reason) {
       case 'files.invalidData':

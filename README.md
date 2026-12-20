@@ -4,7 +4,7 @@
 
 Janus is a toolkit for sharing GitHub branch and tag policies across repositories. Its first release will pair importable rulesets with reusable Actions. Janus will use the same policies it publishes.
 
-**J04 · Commit and repository governance.** Use `@janus/rules` to check branch names, PR sources, titles, commit messages and files locally. The internal `@janus/config` package defines configuration types. The [v1 JSON Schema](schemas/janus.schema.json) describes the repository file. Use `parseConfigYaml(text)` to validate a single YAML 1.2 document up to 64 KiB. It returns the settings supplied in the file. Use `resolveConfig` to apply defaults and the selected preset. GitHub access is still pending. `@janus/core` runs and aggregates rules. `@janus/reporter` renders console and Markdown reports from the same results. Ruleset JSON and callable governance workflows are planned for J06–J07. There is no published Action to install yet.
+**J05 · Version and release governance.** Use `@janus/rules` to check branch names, PR sources, titles, commit messages, files and release versions locally. The internal `@janus/config` package defines configuration types. The [v1 JSON Schema](schemas/janus.schema.json) describes the repository file. Use `parseConfigYaml(text)` to validate a single YAML 1.2 document up to 64 KiB. It returns the settings supplied in the file. Use `resolveConfig` to apply defaults and the selected preset. GitHub access is still pending. `@janus/core` runs and aggregates rules. `@janus/reporter` renders console and Markdown reports from the same results. Ruleset JSON and callable governance workflows are planned for J06–J07. There is no published Action to install yet.
 
 ## Run locally
 
@@ -108,6 +108,36 @@ Use `report.markdown` for a Markdown summary and `report.summary.canProceed` for
 Reports default to English (`en`). Pass `'zh-CN'` as the second argument to `renderReports` for Simplified Chinese. The summary, rule IDs and error codes stay the same.
 
 For a `JanusError` raised before results are available, import `formatDiagnostic` from `@janus/reporter` and call `formatDiagnostic(error.code, 'en')`. Keep the check blocked and display the error code alongside the returned text.
+
+## Check a version candidate
+
+After building, run this standalone ES module from the repository root. It checks a simulated tag without creating one.
+
+```js
+import { resolveConfig } from '@janus/config';
+import { executeRules, RuleRegistry } from '@janus/core';
+import { renderReports } from '@janus/reporter';
+import { versionRule } from '@janus/rules';
+
+const target = {
+  repository: { id: '101', fullName: 'example/project' },
+  name: 'release/1.2.4',
+  sha: 'a'.repeat(40),
+};
+const event = {
+  kind: 'tag',
+  target,
+  tag: { name: 'v1.2.4-rc.1', commitSha: target.sha, annotated: true },
+};
+const facts = { versions: ['2.0.0', '1.2.4-beta.10', '1.2.3'] };
+const config = resolveConfig(undefined);
+const results = executeRules(new RuleRegistry([versionRule]), { config, event, facts });
+console.log(renderReports(results, 'en').consoleText);
+```
+
+The candidate passes because `rc.1` follows `beta.10` for the same patch. A release on the `2.0` line does not block maintenance on `1.2`. Change the tag to `v1.2.4-beta.10` to see a duplicate or `v1.2.4-beta.9` to see a regression.
+
+Supply the complete prior release history without tag prefixes, including prereleases. For a `release` event, also set `event.version` to the exact version without the prefix. [A05](docs/architecture/rule-engine.md#a05-版本检查) checks version order only. Tag provenance and publication readiness are separate checks.
 
 ## Choose a contribution
 
