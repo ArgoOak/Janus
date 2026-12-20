@@ -1,8 +1,9 @@
 import type { ResolvedConfig } from '@janus/config';
 import type { Rule } from '@janus/core';
 
+import { parseVersion } from './version.js';
+
 const slug = /^[a-z0-9]+(?:-[a-z0-9]+)*$/;
-const version = /^(?:0|[1-9][0-9]*)(?:\.(?:0|[1-9][0-9]*)){2}$/;
 
 /** Preserve branch categories for source policy, independently of the A01 length limit. */
 export function classifyBranch(name: string, branches: ResolvedConfig['branches']) {
@@ -12,7 +13,8 @@ export function classifyBranch(name: string, branches: ResolvedConfig['branches'
   if (separator < 1) return undefined;
   const type = name.slice(0, separator);
   const suffix = name.slice(separator + 1);
-  if (type === 'release' || type === 'hotfix') return version.test(suffix) ? type : undefined;
+  if (type === 'release' || type === 'hotfix')
+    return parseVersion(suffix)?.stage === 'stable' ? type : undefined;
   if (!slug.test(suffix)) return undefined;
   if (type === 'spike') return 'spike';
   return branches.taskTypes.includes(type) ? 'task' : undefined;
