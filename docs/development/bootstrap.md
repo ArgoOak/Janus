@@ -12,25 +12,29 @@
 
 下表列出 6 条分支规则和 3 条标签规则的预期设置。在管理页面逐一核对绕过名单。
 
-| 规则集                      | 目标和约束                                                          | 绕过主体             |
-| --------------------------- | ------------------------------------------------------------------- | -------------------- |
-| protect-master              | `master`，仅 PR，合并前同步最新，只允许 Merge                       | 无                   |
-| protect-develop             | `develop`，仅 PR，允许 Merge 和 Squash                              | 无                   |
-| restrict-branch-names       | 全部分支限制创建，只排除[十二类短期分支](git-workflow.md)的单层模式 | 无                   |
-| restrict-release-management | 限制 `release/*` 和 `hotfix/*` 的创建、更新、删除                   | 仅所有者（Exempt）   |
-| protect-release-history     | `release/*` 和 `hotfix/*` 禁止强推                                  | 无                   |
-| restrict-merge              | `master` 和 `develop` 仅启用 Restrict updates                       | 指定合并人（Exempt） |
-| restrict-tag-names          | 所有标签限制创建，只排除 `v*`                                       | 无                   |
-| restrict-tag-creation       | 限制 `v*` 的创建                                                    | 仅所有者（Exempt）   |
-| protect-tag-history         | 限制 `v*` 的更新和删除                                              | 无                   |
+| 规则集                      | 目标和约束                                                          | 绕过主体                               |
+| --------------------------- | ------------------------------------------------------------------- | -------------------------------------- |
+| protect-master              | `master`，仅 PR，合并前同步最新，只允许 Merge                       | 无                                     |
+| protect-develop             | `develop`，仅 PR，允许 Merge 和 Squash                              | 无                                     |
+| restrict-branch-names       | 全部分支限制创建，只排除[十二类短期分支](git-workflow.md)的单层模式 | 无                                     |
+| restrict-release-management | 限制 `release/*` 和 `hotfix/*` 的创建、更新、删除                   | 仅指定所有者（Always allow）           |
+| protect-release-history     | `release/*` 和 `hotfix/*` 禁止强推                                  | 无                                     |
+| restrict-merge              | `master` 和 `develop` 仅启用 Restrict updates                       | 仅指定合并人（For pull requests only） |
+| restrict-tag-names          | 所有标签限制创建，只排除 `v*`                                       | 无                                     |
+| restrict-tag-creation       | 限制 `v*` 的创建                                                    | 仅指定所有者（Always allow）           |
+| protect-tag-history         | 限制 `v*` 的更新和删除                                              | 无                                     |
 
 先创建两个长期分支，再启用 `restrict-branch-names`。不要将 `master` 或 `develop` 加入排除列表。该规则只限制创建，不影响已有分支的 PR 更新。发布和热修复分支保留在排除列表中，管理权限由独立规则限制。
 
-在 `restrict-merge` 中只为指定合并人配置 `Exempt`。仅允许 Vestigor 合并时，选择该用户，移除其他豁免主体。合并人还须具备仓库写权限。保持 `protect-master` 和 `protect-develop` 的绕过名单为空，两条规则独立要求 PR、CI 和讨论解决。不要将更新限制与这些保护条件合并到同一规则集。
+### 绕过权限与记录
 
-在 `restrict-release-management` 和 `restrict-tag-creation` 中为指定的所有者设置 `Exempt`。若使用 Organization admin，豁免覆盖全部组织所有者。只授权一人时应选择具体账号。不得将豁免复制到长期分支保护或历史保护规则集。
+在仓库 Settings → Rules → Rulesets 中逐条编辑 Bypass list。Janus 的三处授权均只选择用户 `@Vestigor`，移除其他主体，不增加组织管理员角色。每次修改后保存并重新打开核对。仅在使用受限操作时才预期有绕过记录。
 
-[Exempt](https://docs.github.com/en/rest/repos/rules) 会跳过该规则集对豁免主体的检查，不生成该规则集的绕过审计条目。[其他规则集仍会生效](https://docs.github.com/en/repositories/configuring-branches-and-merges-in-your-repository/managing-rulesets/about-rulesets)。所有者可管理发布分支的创建、普通更新和删除，但仍禁止强推。所有者可创建版本标签，已有标签仍禁止移动和删除。
+- `restrict-merge` 仅限制更新。指定合并人需要写权限，选择 **For pull requests only**（`pull_request`）。仅在 PR 来源、必需检查和讨论均满足要求，且待绕过项只有这一条更新限制时才确认绕过。保留 PR 链接和合并提交。
+- `restrict-release-management` 与 `restrict-tag-creation` 使用 **Always allow**（`always`）。仅授权指定所有者管理发布、热修复分支及创建版本标签。标签规则不支持仅限 PR 的模式。
+- 其余六套规则的绕过名单全部留空。[规则集叠加生效](https://docs.github.com/en/repositories/configuring-branches-and-merges-in-your-repository/managing-rulesets/about-rulesets)，长期分支仍须 PR 和 CI。所有者仍不能强推发布分支、移动或删除版本标签。
+
+为保留绕过记录，显式填写 [bypass_mode](https://docs.github.com/en/rest/repos/rules)，禁止使用跳过评估且不生成绕过审计条目的 `exempt`。首次合法操作后到 [Rule Insights](https://docs.github.com/en/repositories/configuring-branches-and-merges-in-your-repository/managing-rulesets/managing-rulesets-for-a-repository#viewing-insights-for-rulesets) 按时间、操作人、引用及结果筛选，展开 Bypass 记录核对具体规则。记录时间、账号、引用、提交和关联 PR 或发布。缺少证据时标记待核实，不额外创建测试标签。
 
 规则集负责前缀和引用操作。完整名称、标签指向和 PR 来源由维护者核对，直至对应的检查完成验收。
 
