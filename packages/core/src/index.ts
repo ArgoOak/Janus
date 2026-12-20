@@ -15,3 +15,10 @@ export {
 export { isRuleId, type Rule, type RuleCategory, type RuleDecision, type RuleId } from './rule.js';
 export { RuleRegistry } from './registry.js';
 export { executeRules, type RuleResult } from './executor.js';
+export {
+  JANUS_ERRORS,
+  JanusError,
+  type JanusErrorInfo,
+  type JanusErrorCode,
+  type JanusErrorCategory,
+} from './errors.js';

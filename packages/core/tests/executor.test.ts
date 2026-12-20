@@ -98,6 +98,7 @@ describe('event and fact checks', () => {
         id: third.id,
         status: 'failed',
         reason: 'executor.missingFacts',
+        error: { category: 'INPUT', code: 'JANUS-ERR-INPUT-003' },
         missingFacts: ['commits', 'files'],
       },
     ]);
@@ -115,6 +116,7 @@ describe('event and fact checks', () => {
           id: third.id,
           status: 'failed',
           reason: 'executor.missingFacts',
+          error: { category: 'INPUT', code: 'JANUS-ERR-INPUT-003' },
           missingFacts: ['files'],
         },
         { id: first.id, status: 'passed' },
@@ -144,7 +146,12 @@ describe('rule decisions', () => {
     ]);
     expect(executeRules(registry, input)).toEqual([
       { id: first.id, ...failure },
-      { id: second.id, status: 'failed', reason: 'executor.exception' },
+      {
+        id: second.id,
+        status: 'failed',
+        reason: 'executor.exception',
+        error: { category: 'EXECUTION', code: 'JANUS-ERR-EXECUTION-002' },
+      },
       { id: third.id, status: 'warning', reason: 'files.large' },
     ]);
   });
@@ -176,7 +183,12 @@ describe('rule decisions', () => {
       { ...first, evaluate: () => value as unknown as RuleDecision },
     ]);
     expect(executeRules(registry, input)).toEqual([
-      { id: first.id, status: 'failed', reason: 'executor.invalidDecision' },
+      {
+        id: first.id,
+        status: 'failed',
+        reason: 'executor.invalidDecision',
+        error: { category: 'EXECUTION', code: 'JANUS-ERR-EXECUTION-001' },
+      },
     ]);
   });
 
@@ -185,7 +197,12 @@ describe('rule decisions', () => {
       Promise.reject(new Error('invalid async rule')) as unknown as RuleDecision;
     const registry = new RuleRegistry([{ ...first, evaluate }, second]);
     expect(executeRules(registry, input)).toEqual([
-      { id: first.id, status: 'failed', reason: 'executor.invalidDecision' },
+      {
+        id: first.id,
+        status: 'failed',
+        reason: 'executor.invalidDecision',
+        error: { category: 'EXECUTION', code: 'JANUS-ERR-EXECUTION-001' },
+      },
       { id: second.id, status: 'passed' },
     ]);
   });
