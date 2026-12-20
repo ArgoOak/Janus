@@ -1,3 +1,5 @@
+import { JANUS_ERRORS, JanusError } from './errors.js';
+
 /** Repository identity is scoped to the hosting service used by the adapter. */
 export interface Repository {
   /** Canonical positive decimal ID, kept as text to avoid precision loss. */
@@ -56,11 +58,14 @@ export interface JanusInput<Config extends object> {
 
 /** Never treat two invalid IDs as evidence of a same-repository PR. */
 export function getPullRequestOrigin(event: PullRequestEvent): 'same-repository' | 'fork' {
-  const sourceId = event.source.repository.id;
-  const targetId = event.target.repository.id;
+  const sourceId = event?.source?.repository?.id;
+  const targetId = event?.target?.repository?.id;
   for (const id of [sourceId, targetId]) {
     if (typeof id !== 'string' || !/^[1-9][0-9]*$/.test(id)) {
-      throw new TypeError('Expected a canonical positive decimal repository ID.');
+      throw new JanusError(
+        JANUS_ERRORS.invalidRepositoryId,
+        'Expected a canonical positive decimal repository ID.',
+      );
     }
   }
   return sourceId === targetId ? 'same-repository' : 'fork';

@@ -1,3 +1,4 @@
+import { JANUS_ERRORS, JanusError, type JanusErrorInfo } from './errors.js';
 import type { JanusFacts, JanusInput } from './input.js';
 import { isEventKind, type RuleRegistry } from './registry.js';
 import type { Rule, RuleDecision, RuleId } from './rule.js';
@@ -5,6 +6,8 @@ import type { Rule, RuleDecision, RuleId } from './rule.js';
 /** A normalized decision bound to the registered rule that produced it. */
 export type RuleResult = RuleDecision & {
   readonly id: RuleId;
+  /** Set only by the executor when a rule could not produce a valid decision. */
+  readonly error?: JanusErrorInfo;
   readonly missingFacts?: readonly (keyof JanusFacts)[];
 };
 
@@ -13,15 +16,21 @@ function selectRules<Config extends object>(
   enabledIds: readonly string[] | undefined,
 ): readonly Rule<Config>[] {
   const rules = registry.list();
-  if (!rules.length) throw new TypeError('The rule registry is empty.');
+  if (!rules.length)
+    throw new JanusError(JANUS_ERRORS.emptyRegistry, 'The rule registry is empty.');
   if (enabledIds === undefined) return rules;
   if (!Array.isArray(enabledIds) || !enabledIds.length) {
-    throw new TypeError('Expected a non-empty list of enabled rule IDs.');
+    throw new JanusError(
+      JANUS_ERRORS.invalidSelection,
+      'Expected a non-empty list of enabled rule IDs.',
+    );
   }
   const selected = new Set<string>(enabledIds);
-  if (selected.size !== enabledIds.length) throw new TypeError('Duplicate rule ID in selection.');
+  if (selected.size !== enabledIds.length)
+    throw new JanusError(JANUS_ERRORS.duplicateSelection, 'Duplicate rule ID in selection.');
   for (const id of selected) {
-    if (!registry.get(id)) throw new TypeError('Unknown rule ID in selection.');
+    if (!registry.get(id))
+      throw new JanusError(JANUS_ERRORS.unknownRule, 'Unknown rule ID in selection.');
   }
   return rules.filter(({ id }) => selected.has(id));
 }
@@ -61,20 +70,37 @@ function evaluateRule<Config extends object>(
   try {
     const missingFacts = rule.requires?.filter((key) => !Array.isArray(input.facts?.[key]));
     if (missingFacts?.length) {
-      return { id, status: 'failed', reason: 'executor.missingFacts', missingFacts };
+      return {
+        id,
+        status: 'failed',
+        reason: 'executor.missingFacts',
+        error: JANUS_ERRORS.missingFacts,
+        missingFacts,
+      };
     }
     const value: unknown = rule.evaluate(input);
     if (value instanceof Promise) {
       // Async rules are invalid. Consume a rejection so it cannot escape this run.
       void value.catch(() => undefined);
-      return { id, status: 'failed', reason: 'executor.invalidDecision' };
+      return {
+        id,
+        status: 'failed',
+        reason: 'executor.invalidDecision',
+        error: JANUS_ERRORS.invalidDecision,
+      };
     }
     const decision = normalize(value);
-    if (!decision) return { id, status: 'failed', reason: 'executor.invalidDecision' };
+    if (!decision)
+      return {
+        id,
+        status: 'failed',
+        reason: 'executor.invalidDecision',
+        error: JANUS_ERRORS.invalidDecision,
+      };
     return { id, ...decision };
   } catch {
     // Thrown values may include credentials or raw event data.
-    return { id, status: 'failed', reason: 'executor.exception' };
+    return { id, status: 'failed', reason: 'executor.exception', error: JANUS_ERRORS.exception };
   }
 }
 
@@ -84,8 +110,11 @@ export function executeRules<Config extends object>(
   input: JanusInput<Config>,
   enabledIds?: readonly string[],
 ): readonly RuleResult[] {
-  if (!isRecord(input.config) || !isEventKind(input.event?.kind)) {
-    throw new TypeError('Expected a resolved configuration and a supported event.');
+  if (!isRecord(input?.config)) {
+    throw new JanusError(JANUS_ERRORS.invalidConfig, 'Expected a resolved configuration object.');
+  }
+  if (!isEventKind(input.event?.kind)) {
+    throw new JanusError(JANUS_ERRORS.invalidEvent, 'Expected a supported event.');
   }
   const rules = selectRules(registry, enabledIds);
   return rules.map((rule) => evaluateRule(rule, input));

@@ -1,3 +1,4 @@
+import { JANUS_ERRORS, JanusError } from './errors.js';
 import type { JanusEvent, JanusFacts } from './input.js';
 import { isRuleId, type Rule } from './rule.js';
 
@@ -17,12 +18,14 @@ export function isEventKind(kind: JanusEvent['kind']): boolean {
 function snapshotKeys<Key extends string>(
   keys: readonly Key[],
   allowed: ReadonlySet<Key>,
-  field: string,
+  field: 'events' | 'requirements',
+  id: string,
 ): readonly Key[] {
-  if (!Array.isArray(keys)) throw new TypeError(`Expected a list of ${field}.`);
+  const info = field === 'events' ? JANUS_ERRORS.invalidEvents : JANUS_ERRORS.invalidRequirements;
+  if (!Array.isArray(keys)) throw new JanusError(info, `Expected a list of ${field} for ${id}.`);
   const copy = Array.from<Key>(keys);
   if (new Set(copy).size !== copy.length || copy.some((key) => !allowed.has(key))) {
-    throw new TypeError(`Unknown or duplicate entry in ${field}.`);
+    throw new JanusError(info, `Unknown or duplicate entry in ${field} for ${id}.`);
   }
   return Object.freeze(copy);
 }
@@ -32,21 +35,30 @@ export class RuleRegistry<Config extends object> {
   readonly #byId = new Map<string, Rule<Config>>();
 
   constructor(rules: readonly Rule<Config>[]) {
-    for (const { id, name, events: scope, requires = [], evaluate } of rules) {
-      if (!isRuleId(id)) throw new TypeError('Invalid Janus rule ID.');
-      if (this.#byId.has(id)) throw new TypeError(`Duplicate rule ID ${id}.`);
-      if (typeof name !== 'string' || !name.trim()) throw new TypeError(`Missing name for ${id}.`);
-      if (typeof evaluate !== 'function') throw new TypeError(`Missing evaluator for ${id}.`);
+    if (!Array.isArray(rules))
+      throw new JanusError(JANUS_ERRORS.invalidDefinition, 'Expected a list of rules.');
+    for (const rule of rules as readonly Rule<Config>[]) {
+      if (!rule || typeof rule !== 'object')
+        throw new JanusError(JANUS_ERRORS.invalidDefinition, 'Expected a rule definition.');
+      const { id, name, events: scope, requires = [], evaluate } = rule;
+      if (!isRuleId(id)) throw new JanusError(JANUS_ERRORS.invalidRuleId, 'Invalid Janus rule ID.');
+      if (this.#byId.has(id))
+        throw new JanusError(JANUS_ERRORS.duplicateRuleId, `Duplicate rule ID ${id}.`);
+      if (typeof name !== 'string' || !name.trim())
+        throw new JanusError(JANUS_ERRORS.invalidDefinition, `Missing name for ${id}.`);
+      if (typeof evaluate !== 'function')
+        throw new JanusError(JANUS_ERRORS.invalidDefinition, `Missing evaluator for ${id}.`);
 
-      const eventKinds = snapshotKeys(scope, events, `${id} events`);
-      if (!eventKinds.length) throw new TypeError(`Missing event scope for ${id}.`);
+      const eventKinds = snapshotKeys(scope, events, 'events', id);
+      if (!eventKinds.length)
+        throw new JanusError(JANUS_ERRORS.invalidEvents, `Missing event scope for ${id}.`);
       this.#byId.set(
         id,
         Object.freeze({
           id,
           name,
           events: eventKinds,
-          requires: snapshotKeys(requires, facts, `${id} requirements`),
+          requires: snapshotKeys(requires, facts, 'requirements', id),
           evaluate,
         }),
       );
