@@ -24,6 +24,8 @@ CI 只让 `build` 作业检出完整历史。在运行构建前先按 SHA-256 �
 
 运行 `npx --no-install vitest run tests/integration/ruleset-policy.test.ts`。使用合成身份分别检查个人与组织仓库的目标、例外名单、检查来源和合并方式。拒绝无法解析或扩大的授权输入。该测试不使用凭据，不读写线上规则集。
 
+执行 `npm run generate:rulesets` 编译配置依赖并离线生成 18 份规则文件。该命令先解析两个作用域，检查所有输出位置，最后写入内容有变化的文件。连续运行时第二次应显示 `Files changed: 0`。运行 `npx --no-install vitest run tests/integration/generate-rulesets.test.ts` 覆盖重复生成、目标隔离、错误输入及写入前检查。生成命令不会导入或启用规则。
+
 ### 工作流调用与汇总
 
 PR 按以下顺序运行。前两步不检出候选代码。
