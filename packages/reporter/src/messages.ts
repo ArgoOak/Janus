@@ -100,6 +100,10 @@ const diagnostics = {
     en: 'Collect all required data and retry.',
     'zh-CN': '请补齐规则所需的数据后重试。',
   },
+  [JANUS_ERRORS.githubSnapshot.code]: {
+    en: 'Verify the GitHub event, pinned repository and commits, read permissions and response completeness. Retry with a fresh snapshot.',
+    'zh-CN': '请核对 GitHub 事件、固定的仓库与提交、读取权限和响应完整性，重新获取快照后再试。',
+  },
   [JANUS_ERRORS.invalidResults.code]: {
     en: 'Provide a complete, non-empty list of valid rule results.',
     'zh-CN': '结果为空或格式无效，请传入一次执行的完整结果。',

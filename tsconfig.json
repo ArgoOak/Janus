@@ -9,6 +9,7 @@
       "@janus/config": ["./packages/config/src/index.ts"],
       "@janus/core": ["./packages/core/src/index.ts"],
       "@janus/reporter": ["./packages/reporter/src/index.ts"],
+      "@janus/github": ["./packages/github/src/index.ts"],
       "@janus/rules": ["./packages/rules/src/index.ts"]
     },
     "types": ["node"],
@@ -24,6 +25,12 @@
     "resolveJsonModule": true,
     "skipLibCheck": true
   },
-  "include": ["packages/**/*.ts", "tests/**/*.ts", "vitest.config.ts"],
+  "include": [
+    "packages/**/*.ts",
+    "actions/src/**/*.ts",
+    "scripts/**/*.ts",
+    "tests/**/*.ts",
+    "vitest.config.ts"
+  ],
   "exclude": ["**/dist", "node_modules", "coverage"]
 }

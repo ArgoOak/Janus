@@ -31,6 +31,7 @@ export const JANUS_ERRORS = Object.freeze({
   missingFacts: define('INPUT', '003'),
   invalidResults: define('INPUT', '004'),
   duplicateResult: define('INPUT', '005'),
+  githubSnapshot: define('INPUT', '006'),
   invalidDefinition: define('REGISTRY', '001'),
   invalidRuleId: define('REGISTRY', '002'),
   duplicateRuleId: define('REGISTRY', '003'),

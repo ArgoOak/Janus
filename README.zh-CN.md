@@ -4,18 +4,18 @@
 
 Janus 用于在多个 GitHub 仓库之间复用分支和标签保护策略。计划提供可导入的 Ruleset JSON、独立 Action 和可复用工作流。Janus 自身也将使用同一套规则。
 
-**J05 · 版本与发布治理。** 使用 `@janus/rules` 在本地检查分支名、PR 来源、标题、提交信息、文件、发布版本、附注标签和发布条件。`@janus/config` 已定义[配置类型](docs/architecture/configuration.md)。[v1 JSON Schema](schemas/janus.schema.json) 描述仓库配置文件的结构。使用 `parseConfigYaml(text)` 校验不超过 64 KiB 的单份 YAML 1.2 文档，返回文件中指定的配置。使用 `resolveConfig` 应用默认值和预设。GitHub 读取尚未接入。内部包 `@janus/core` 负责执行规则和汇总结果，`@janus/reporter` 将同一批结果渲染为控制台文本和 Markdown 报告。工作流复用和规则文件分别计划在 J06、J07 提供，暂时没有可供其他仓库安装的版本。
+**J06 · Actions 集成。** 使用 `@janus/rules` 在本地检查分支名、PR 来源、标题、提交信息、文件、发布版本、附注标签和发布条件。`@janus/config` 已定义[配置类型](docs/architecture/configuration.md)。[v1 JSON Schema](schemas/janus.schema.json) 描述仓库配置文件的结构。使用 `parseConfigYaml(text)` 校验不超过 64 KiB 的单份 YAML 1.2 文档，返回文件中指定的配置。使用 `resolveConfig` 应用默认值和预设。内部 GitHub 适配器只执行读取操作。内部包 `@janus/core` 负责执行规则和汇总结果，`@janus/reporter` 将同一批结果渲染为控制台文本和 Markdown 报告。独立 Action 和复用工作流已可在本地审阅，尚未发布。规则文件计划在 J07 提供。
 
 ## 在本机验证
 
-准备 Node.js 24 和 npm，在仓库根目录执行
+准备 Node.js 24、npm 和完整 Git 克隆，在仓库根目录执行
 
 ```sh
 npm ci --ignore-scripts
 npm run check
 ```
 
-依次检查代码、格式和类型，运行测试、统计覆盖率并构建工作区。只需重复测试时使用 `npm test`。本地检查无需 GitHub 凭据。
+依次检查代码、格式、类型和发布产物，运行测试、统计覆盖率并构建工作区。单独执行 `npm run check:actions` 可只读比对八份打包文件和固定引用的 Janus 文件，本地 Git 历史须包含所引用的提交。主动修改源码后，用 `npm run build:actions` 重新生成产物。只需重复测试时使用 `npm test`。本地检查无需 GitHub 凭据。
 
 ## 选择预设
 
@@ -177,6 +177,116 @@ if (!report.summary.canProceed) process.exitCode = 1;
 保留两个必需检查名称，删除第二条结果，即可看到缺失提示。向文件树加入 `{ path: 'docs/.gitkeep', size: 0 }`，即使是首次 Alpha 也会阻断。示例中的检查名和字节数仅用于演示。接入时提供完整候选文件树及根目录变更日志、许可证和工作流的实际字节数。必需检查名称应从可信策略独立取得，逐项核实结果来源和提交。
 
 建议使用 Standard 或 Strict。关闭任何必需检查组都会阻断完整检查。接入前请阅读[发布清单](docs/architecture/rule-engine.md#a08-发布检查)。调用方遇到异常须停止，实际发布仍需单独授权。
+
+## 读取 GitHub 事件
+
+构建后在可信的 Node.js 代码中调用适配器。下面只检查 PR 来源。传入独立核实的仓库身份（如 `{ id: '101', fullName: 'example/project' }`）、GitHub PR 事件载荷和只读令牌。仅定义函数不会发起请求。
+
+```js
+import { readGitHubInput } from '@janus/github';
+import { executeRules, RuleRegistry } from '@janus/core';
+import { pullRequestSourceRule } from '@janus/rules';
+import { renderReports } from '@janus/reporter';
+
+export async function previewSource(repository, payload, readToken) {
+  const input = await readGitHubInput(
+    { eventName: 'pull_request', repository, payload, facts: [] },
+    readToken,
+  );
+  const results = executeRules(new RuleRegistry([pullRequestSourceRule]), input);
+  return renderReports(results, input.config.locale);
+}
+```
+
+省略 `facts` 时按启用的检查组收集所需数据。出现异常须停止。推送和发布事件还需独立固定可信目标。权限与限制见[适配器契约](docs/architecture/github.md)。执行 `npx --no-install vitest run packages/github/tests/adapter.test.ts` 可离线验证模拟场景。
+
+## 单独调用 Action
+
+八个 Node.js 24 入口已在本机打包验证，尚未发布。下例检查 PR 来源。等含有打包产物的提交可用后，将占位符替换为审阅过的完整提交 SHA。无需检出或执行 PR 代码。
+
+```yaml
+on:
+  pull_request:
+    branches: [master, develop]
+    types: [opened, synchronize, reopened, edited, ready_for_review]
+permissions:
+  contents: read
+  pull-requests: read
+jobs:
+  check-source:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: ArgoOak/Janus/actions/pull-request-source@<reviewed-full-commit-sha>
+```
+
+| 调用路径                      | 检查内容         | 事件                 |
+| ----------------------------- | ---------------- | -------------------- |
+| `actions/branch-name`         | A01 分支名       | PR 或分支推送        |
+| `actions/pull-request-source` | A02 PR 来源      | PR                   |
+| `actions/pull-request-title`  | A03 PR 标题      | PR                   |
+| `actions/commit-message`      | A04 提交信息     | PR                   |
+| `actions/version`             | A05 版本顺序     | 标签推送或 `release` |
+| `actions/tag`                 | A06 附注标签     | 标签推送或 `release` |
+| `actions/files`               | A07 仓库文件     | PR                   |
+| `actions/release`             | A08 完整发布条件 | `release`            |
+
+- `token` 默认使用 `github.token`。授予 `contents: read`，PR 另需 `pull-requests: read`，完整发布检查另需 `checks: read`。可传 `locale`（`en`、`zh-CN`）覆盖目标配置的报告语言。
+- PR 从 base 提交读取配置。推送和发布必须提供独立核实的可信分支短名 `target_branch` 和完整提交 `target_sha`。不要用候选标签或推送事件的 SHA 作为信任依据。
+- `actions/release` 还需从可信策略传入 `required_checks`，如 `'[{"name":"quality","appId":"123"}]'`。替换为实际检查名和应用 ID。它同时检查版本、标签、文件树及必需检查结果。
+- 从日志和步骤摘要查看报告。输出 `status` 为 `passed` 或 `warning` 时，`can_proceed` 为字符串 `true`。失败、跳过或输入无效时返回 `false` 并以非零状态退出。只调用当前策略已启用且适用于该事件的入口。
+
+## 调用复用工作流
+
+以下三个示例分别放在调用仓库的独立工作流文件中。等工作流和引用的 Action 提交均可访问后，将 `<reviewed-workflow-sha>` 替换为含工作流的已审阅完整提交 SHA。调用仓库需允许使用 Janus。无须传递自定义密钥或检出候选代码。可在 `with` 中添加 `locale: zh-CN`。
+
+- PR 依次检查分支名、来源、标题、提交和文件。来源被拒绝时停止后续步骤。完整工作流要求这些检查全部启用，适合 Standard 和 Strict。使用 Minimal 时单独调用 A01、A02。
+- 标签推送检查附注标签和版本。发布事件用 A08 复核完整发布条件。示例中的 `published` 发生在发布之后，只能约束下游作业，无法阻止已经发生的发布。
+- 示例使用 `master` 和 `v*`。按实际配置调整。由维护者独立核实目标分支的提交，在推送标签前更新受信任的仓库变量 `JANUS_TARGET_SHA`，发布时再次核对。将 `JANUS_REQUIRED_CHECKS` 设置为上文的检查数组 JSON。并行发布时，分别固定每个候选版本的目标，避免共用可变的 SHA。
+
+```yaml
+on:
+  pull_request:
+    branches: [master, develop]
+    types: [opened, synchronize, reopened, edited, ready_for_review]
+jobs:
+  policy:
+    permissions:
+      contents: read
+      pull-requests: read
+    uses: ArgoOak/Janus/.github/workflows/janus-pr.yml@<reviewed-workflow-sha>
+```
+
+```yaml
+on:
+  push:
+    tags: ['v*']
+jobs:
+  policy:
+    permissions:
+      contents: read
+    uses: ArgoOak/Janus/.github/workflows/janus-tag.yml@<reviewed-workflow-sha>
+    with:
+      target_branch: master
+      target_sha: ${{ vars.JANUS_TARGET_SHA }}
+```
+
+```yaml
+on:
+  release:
+    types: [published]
+jobs:
+  policy:
+    permissions:
+      contents: read
+      checks: read
+    uses: ArgoOak/Janus/.github/workflows/janus-release.yml@<reviewed-workflow-sha>
+    with:
+      target_branch: master
+      target_sha: ${{ vars.JANUS_TARGET_SHA }}
+      required_checks: ${{ vars.JANUS_REQUIRED_CHECKS }}
+```
+
+下游作业声明 `needs: policy` 并要求 `needs.policy.result == 'success' && needs.policy.outputs.can_proceed == 'true'`。任何必需步骤跳过、取消、失败或缺失输出都不能放行。工作流不修改仓库、标签或发布。
 
 ## 参与开发
 

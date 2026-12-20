@@ -1,0 +1,24 @@
+name: Janus A01 - Branch name
+description: Check a pull request source name or a pushed branch.
+inputs:
+  token:
+    description: Read-only GitHub token for the calling repository.
+    required: false
+    default: ${{ github.token }}
+  locale:
+    description: Optional report language (en or zh-CN). Defaults to the trusted configuration.
+    required: false
+  target_branch:
+    description: Trusted branch name for push and release events. Pull requests use their base.
+    required: false
+  target_sha:
+    description: Independently verified full commit ID of the trusted branch.
+    required: false
+outputs:
+  status:
+    description: Aggregate result (passed, warning, failed or skipped).
+  can_proceed:
+    description: True only for a passing or warning result.
+runs:
+  using: node24
+  main: dist/index.cjs

@@ -4,18 +4,18 @@
 
 Janus is a toolkit for sharing GitHub branch and tag policies across repositories. Its first release will pair importable rulesets with reusable Actions. Janus will use the same policies it publishes.
 
-**J05 · Version and release governance.** Use `@janus/rules` to check branch names, PR sources, titles, commit messages, files, release versions, annotated tags and release readiness locally. The internal `@janus/config` package defines configuration types. The [v1 JSON Schema](schemas/janus.schema.json) describes the repository file. Use `parseConfigYaml(text)` to validate a single YAML 1.2 document up to 64 KiB. It returns the settings supplied in the file. Use `resolveConfig` to apply defaults and the selected preset. GitHub access is still pending. `@janus/core` runs and aggregates rules. `@janus/reporter` renders console and Markdown reports from the same results. Ruleset JSON and callable governance workflows are planned for J06–J07. There is no published Action to install yet.
+**J06 · Actions integration.** Use `@janus/rules` to check branch names, PR sources, titles, commit messages, files, release versions, annotated tags and release readiness locally. The internal `@janus/config` package defines configuration types. The [v1 JSON Schema](schemas/janus.schema.json) describes the repository file. Use `parseConfigYaml(text)` to validate a single YAML 1.2 document up to 64 KiB. It returns the settings supplied in the file. Use `resolveConfig` to apply defaults and the selected preset. The internal GitHub adapter is read-only. `@janus/core` runs and aggregates rules. `@janus/reporter` renders console and Markdown reports from the same results. Standalone Actions and reusable workflows are available for local review. No version has been released. Ruleset JSON is planned for J07.
 
 ## Run locally
 
-Use Node.js 24 and npm. From the repository root:
+Use Node.js 24, npm and a full Git clone. Run these commands from the repository root.
 
 ```sh
 npm ci --ignore-scripts
 npm run check
 ```
 
-The checks run ESLint, Prettier, TypeScript, Vitest with coverage, and the workspace build. Run `npm test` to repeat just the tests. No GitHub credentials are required.
+The checks run ESLint, Prettier, TypeScript, distribution checks, Vitest with coverage and the workspace build. Run `npm run check:actions` to compare the eight bundles and pinned Janus files without rewriting them. This requires the referenced commits in local Git history. Use `npm run build:actions` to regenerate bundles after intentional source changes. Run `npm test` to repeat just the tests. No GitHub credentials are required.
 
 ## Choose a preset
 
@@ -183,6 +183,116 @@ if (!report.summary.canProceed) process.exitCode = 1;
 Keep both required names and remove the second result to see a missing check. Add `{ path: 'docs/.gitkeep', size: 0 }` to the tree to block even the first alpha. The example names and sizes are synthetic. Supply the full candidate tree, including verified sizes for the root changelog, license and workflow files. Obtain required names from trusted policy separately from the results. Verify each result's origin and commit before passing it in.
 
 Use Standard or Strict. Disabling a required group blocks the complete check. Read the [release checklist](docs/architecture/rule-engine.md#a08-发布检查) before integrating. The caller must stop on errors and still needs authorization to publish.
+
+## Read a GitHub event
+
+After building, call the adapter from trusted Node.js code. This example checks only PR source policy. Supply a trusted repository identity such as `{ id: '101', fullName: 'example/project' }`, the GitHub PR payload and a read-only token. The example performs no request until called.
+
+```js
+import { readGitHubInput } from '@janus/github';
+import { executeRules, RuleRegistry } from '@janus/core';
+import { pullRequestSourceRule } from '@janus/rules';
+import { renderReports } from '@janus/reporter';
+
+export async function previewSource(repository, payload, readToken) {
+  const input = await readGitHubInput(
+    { eventName: 'pull_request', repository, payload, facts: [] },
+    readToken,
+  );
+  const results = executeRules(new RuleRegistry([pullRequestSourceRule]), input);
+  return renderReports(results, input.config.locale);
+}
+```
+
+Omit `facts` to collect all inputs needed by enabled groups. Stop on errors. For push and release events, pass an independently pinned target. See the [adapter contract](docs/architecture/github.md) for limits and permissions. Run `npx --no-install vitest run packages/github/tests/adapter.test.ts` to try the synthetic cases offline.
+
+## Run a standalone Action
+
+The eight Node.js 24 entry points have been bundled and tested locally. They are not released yet. To check a PR source once the bundles are available, replace the placeholder with the full SHA of a reviewed commit. This example does not check out or run PR code.
+
+```yaml
+on:
+  pull_request:
+    branches: [master, develop]
+    types: [opened, synchronize, reopened, edited, ready_for_review]
+permissions:
+  contents: read
+  pull-requests: read
+jobs:
+  check-source:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: ArgoOak/Janus/actions/pull-request-source@<reviewed-full-commit-sha>
+```
+
+| Path                          | Policy                  | Event                 |
+| ----------------------------- | ----------------------- | --------------------- |
+| `actions/branch-name`         | A01 Branch name         | PR or branch push     |
+| `actions/pull-request-source` | A02 Pull request source | PR                    |
+| `actions/pull-request-title`  | A03 Pull request title  | PR                    |
+| `actions/commit-message`      | A04 Commit messages     | PR                    |
+| `actions/version`             | A05 Release version     | Tag push or `release` |
+| `actions/tag`                 | A06 Annotated tag       | Tag push or `release` |
+| `actions/files`               | A07 Repository files    | PR                    |
+| `actions/release`             | A08 Release readiness   | `release`             |
+
+- `token` defaults to `github.token`. Grant `contents: read`, plus `pull-requests: read` for PRs or `checks: read` for release readiness. Set `locale` to `en` or `zh-CN` to override the target configuration's report language.
+- PRs read policy from the base commit. For pushes and releases, provide an independently verified branch name in `target_branch` and its full commit SHA in `target_sha`. Never derive trust from the candidate tag or push SHA.
+- `actions/release` also requires `required_checks` from trusted policy, such as `'[{"name":"quality","appId":"123"}]'`. Substitute the actual check name and app ID. The Action verifies the version, tag, file tree and required check results together.
+- Read the report in the logs and step summary. For a `status` of `passed` or `warning`, the output `can_proceed` is the string `true`. Failures, skips and invalid inputs return `false` and a nonzero exit code. Select only enabled checks that apply to the event.
+
+## Call a reusable workflow
+
+Use separate workflow files in the calling repository. Once it can access both the workflow and its pinned Actions, replace `<reviewed-workflow-sha>` with a reviewed full commit SHA containing the workflow. Allow Janus in the caller's Actions settings. No custom secrets or candidate checkout are needed. Optionally set `locale: en` under `with`.
+
+- PR checks run in order for branch name, source, title, commits and files. Invalid sources stop the remaining steps. The complete workflow requires all five checks enabled, as in Standard and Strict. With Minimal, call A01 and A02 individually.
+- Tag pushes check the annotated tag and version. Release events run the full A08 readiness check. The example uses `published`, which can gate downstream work but cannot prevent an already published release.
+- Adapt `master` and `v*` to your policy. Before tagging, independently verify the target branch commit and update the trusted repository variable `JANUS_TARGET_SHA`. Verify it again at release time. Set `JANUS_REQUIRED_CHECKS` to the check array JSON described above. Pin targets per candidate for concurrent releases to avoid sharing a mutable SHA.
+
+```yaml
+on:
+  pull_request:
+    branches: [master, develop]
+    types: [opened, synchronize, reopened, edited, ready_for_review]
+jobs:
+  policy:
+    permissions:
+      contents: read
+      pull-requests: read
+    uses: ArgoOak/Janus/.github/workflows/janus-pr.yml@<reviewed-workflow-sha>
+```
+
+```yaml
+on:
+  push:
+    tags: ['v*']
+jobs:
+  policy:
+    permissions:
+      contents: read
+    uses: ArgoOak/Janus/.github/workflows/janus-tag.yml@<reviewed-workflow-sha>
+    with:
+      target_branch: master
+      target_sha: ${{ vars.JANUS_TARGET_SHA }}
+```
+
+```yaml
+on:
+  release:
+    types: [published]
+jobs:
+  policy:
+    permissions:
+      contents: read
+      checks: read
+    uses: ArgoOak/Janus/.github/workflows/janus-release.yml@<reviewed-workflow-sha>
+    with:
+      target_branch: master
+      target_sha: ${{ vars.JANUS_TARGET_SHA }}
+      required_checks: ${{ vars.JANUS_REQUIRED_CHECKS }}
+```
+
+Downstream jobs should declare `needs: policy` and require `needs.policy.result == 'success' && needs.policy.outputs.can_proceed == 'true'`. A skipped, cancelled or failed check or a missing output must block progression. The workflows do not modify the repository, tags or releases.
 
 ## Choose a contribution
 

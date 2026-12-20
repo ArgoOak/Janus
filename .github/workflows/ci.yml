@@ -61,9 +61,38 @@ jobs:
           }
           console.log('PR source accepted for ' + base + '.');
 
-  checks:
+  review:
     needs: policy
-    if: ${{ !cancelled() && (github.event_name != 'pull_request' || needs.policy.result == 'success') }}
+    if: github.event_name == 'pull_request' && needs.policy.result == 'success'
+    permissions:
+      contents: read
+      pull-requests: read
+    uses: ArgoOak/Janus/.github/workflows/janus-pr.yml@852643bc81fd800ba6854e9b0a4cf3f41bb5d2ea
+
+  governance:
+    name: ${{ github.event_name == 'pull_request' && 'janus-governance' || 'janus-non-pr' }}
+    if: always() && github.event_name == 'pull_request'
+    needs: [policy, review]
+    permissions: {}
+    runs-on: ubuntu-latest
+    timeout-minutes: 2
+    steps:
+      - name: Verify the source and full governance result
+        shell: node {0}
+        env:
+          POLICY: ${{ needs.policy.result }}
+          REVIEW: ${{ needs.review.result }}
+          APPROVED: ${{ needs.review.outputs.can_proceed }}
+        run: |
+          const { POLICY, REVIEW, APPROVED } = process.env;
+          if (POLICY !== 'success' || REVIEW !== 'success' || APPROVED !== 'true') {
+            console.error('::error::PR governance did not pass. Inspect the source check and Janus PR results.');
+            process.exit(1);
+          }
+
+  checks:
+    needs: governance
+    if: ${{ !cancelled() && (github.event_name != 'pull_request' || needs.governance.result == 'success') }}
     name: ${{ matrix.task }}
     runs-on: ubuntu-latest
     timeout-minutes: 10
@@ -75,12 +104,26 @@ jobs:
       - uses: actions/checkout@de0fac2e4500dabe0009e67214ff5f5447ce83dd # v6.0.2
         with:
           persist-credentials: false
+          fetch-depth: ${{ matrix.task == 'build' && '0' || '1' }}
+      - name: Lint workflow syntax
+        if: matrix.task == 'build'
+        shell: bash
+        run: |
+          archive="$RUNNER_TEMP/actionlint.tar.gz"
+          curl --fail --silent --show-error --location --proto '=https' --retry 2 --max-time 60 \
+            https://github.com/rhysd/actionlint/releases/download/v1.7.12/actionlint_1.7.12_linux_amd64.tar.gz -o "$archive"
+          echo "8aca8db96f1b94770f1b0d72b6dddcb1ebb8123cb3712530b08cc387b349a3d8  $archive" | sha256sum --check
+          tar -xzf "$archive" -C "$RUNNER_TEMP" actionlint
+          "$RUNNER_TEMP/actionlint" -shellcheck= -pyflakes=
       - uses: actions/setup-node@6044e13b5dc448c55e2357c09f80417699197238 # v6.2.0
         with:
           node-version: '24.22.3'
           package-manager-cache: false
       - name: Install locked dependencies
         run: npm ci --ignore-scripts --no-fund --no-audit
+      - name: Verify workflow pins and bundled Actions before rebuilding
+        if: matrix.task == 'build'
+        run: npm run check:actions
       - name: Run check
         run: npm run "${{ matrix.task }}"
       - name: Verify package exports
@@ -99,7 +142,8 @@ jobs:
   quality:
     name: janus-quality
     if: always()
-    needs: [policy, checks]
+    needs: [policy, governance, checks]
+    permissions: {}
     runs-on: ubuntu-latest
     timeout-minutes: 2
     steps:
@@ -108,12 +152,17 @@ jobs:
         env:
           EVENT: ${{ github.event_name }}
           POLICY: ${{ needs.policy.result }}
+          GOVERNANCE: ${{ needs.governance.result }}
           RESULT: ${{ needs.checks.result }}
         run: |
-          const { EVENT, POLICY, RESULT } = process.env;
-          console.log('Policy: ' + POLICY + ', checks: ' + RESULT);
+          const { EVENT, POLICY, GOVERNANCE, RESULT } = process.env;
+          console.log('Policy: ' + POLICY + ', governance: ' + GOVERNANCE + ', checks: ' + RESULT);
           if (EVENT === 'pull_request' && POLICY !== 'success') {
             console.error('::error::PR source validation did not pass. See the branch policy job.');
+            process.exit(1);
+          }
+          if (EVENT === 'pull_request' && GOVERNANCE !== 'success') {
+            console.error('::error::PR governance did not pass. See janus-governance.');
             process.exit(1);
           }
           if (RESULT !== 'success') process.exit(1);

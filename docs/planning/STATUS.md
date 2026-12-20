@@ -1,6 +1,6 @@
 # 当前进度
 
-**J05 · 版本与发布治理 · In Review**
+**J06 · Actions 集成 · In Progress**
 
 [J00 工程初始化](milestones/J00.md)已完成。合法 PR、非法来源、长期分支直推拦截与两条规则集的必需检查均已核对。同仓库合法发布或热修复进入 master 的正向场景仍待实测。
 
@@ -12,7 +12,9 @@
 
 [J04 提交与仓库治理](milestones/J04.md) 已随 [PR #15](https://github.com/ArgoOak/Janus/pull/15) 合入 develop（`f5e4866`）。
 
-[J05 版本与发布治理](milestones/J05.md) 已完成 T001 和 T002，T003 发布清单及结果聚合已通过本地测试，待 PR 验收。合入后进入 [J06-T001 只读 GitHub 事件适配器](milestones/J06.md)。Janus 自身的 CI 仍使用内联来源校验，可复用 Action 和规则集生成器尚未交付。
+[J05 版本与发布治理](milestones/J05.md) 已随 [PR #16](https://github.com/ArgoOak/Janus/pull/16) 合入 develop（`077f0e4`）。
+
+[J06 Actions 集成](milestones/J06.md) 的 T001 已本地提交（`0035a97`）。T002 已本地提交（`76d9724`）。T003 已本地提交（`852643b`）。T004 已本地提交（`c293d7c`）。T005 已实现工作流与打包文件一致性检查。J06 待远程验收，尚未验证真实 Fork 权限、工作流调度和取消行为。
 
 每次本地提交和远程推送分别获得明确授权。执行前阅读[开发规则](../../AGENTS.md)和[测试说明](../development/testing.md)。
 

@@ -1,6 +1,6 @@
 # 配置设计
 
-J02-T001 在内部包 `@janus/config` 中定义配置类型和只读常量。J02-T002 提供 [v1 JSON Schema](../../schemas/janus.schema.json)。J02-T003 提供目标配置读取接口和 YAML 解析器。J02-T004 将目标提交的配置和授权输入合并为完整配置。GitHub 适配器尚未接入。
+J02-T001 在内部包 `@janus/config` 中定义配置类型和只读常量。J02-T002 提供 [v1 JSON Schema](../../schemas/janus.schema.json)。J02-T003 提供目标配置读取接口和 YAML 解析器。J02-T004 将目标提交的配置和授权输入合并为完整配置。[GitHub 适配器](github.md)通过可信目标提交的文件树读取配置。
 
 ## 配置数据模型
 

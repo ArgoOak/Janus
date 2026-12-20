@@ -1,0 +1,68 @@
+name: Janus tag governance
+
+on:
+  workflow_call:
+    inputs:
+      locale:
+        description: Optional report language (en or zh-CN).
+        type: string
+        required: false
+      target_branch:
+        description: Independently verified target branch name.
+        type: string
+        required: true
+      target_sha:
+        description: Full commit SHA of the trusted target branch.
+        type: string
+        required: true
+    outputs:
+      can_proceed:
+        description: Only the string true authorizes the next step.
+        value: ${{ jobs.validate.outputs.can_proceed || 'false' }}
+
+permissions:
+  contents: read
+
+jobs:
+  validate:
+    name: janus-tag
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    outputs:
+      can_proceed: ${{ steps.gate.outputs.can_proceed || 'false' }}
+    steps:
+      - name: Verify caller event
+        shell: node {0}
+        run: |
+          if (process.env.GITHUB_EVENT_NAME !== 'push' || process.env.GITHUB_REF_TYPE !== 'tag') {
+            console.error('Expected a tag push event.');
+            process.exit(1);
+          }
+
+      - id: tag
+        uses: ArgoOak/Janus/actions/tag@76d97242a0dae7d4ef687386f321d4e8150bcb2a
+        with:
+          locale: ${{ inputs.locale }}
+          target_branch: ${{ inputs.target_branch }}
+          target_sha: ${{ inputs.target_sha }}
+
+      - id: version
+        uses: ArgoOak/Janus/actions/version@76d97242a0dae7d4ef687386f321d4e8150bcb2a
+        with:
+          locale: ${{ inputs.locale }}
+          target_branch: ${{ inputs.target_branch }}
+          target_sha: ${{ inputs.target_sha }}
+
+      - id: gate
+        name: Require every check to pass
+        shell: node {0}
+        env:
+          TAG_RESULT: ${{ steps.tag.outcome }}:${{ steps.tag.outputs.can_proceed }}
+          VERSION_RESULT: ${{ steps.version.outcome }}:${{ steps.version.outputs.can_proceed }}
+        run: |
+          const checks = ['TAG_RESULT', 'VERSION_RESULT'];
+          if (!checks.every(key => process.env[key] === 'success:true')) {
+            console.error('Janus requires an explicit passing result from every check.');
+            process.exit(1);
+          }
+          require('node:fs').appendFileSync(process.env.GITHUB_OUTPUT, 'can_proceed=true\n');

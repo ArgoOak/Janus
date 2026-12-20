@@ -1,0 +1,66 @@
+name: Janus release governance
+
+on:
+  workflow_call:
+    inputs:
+      locale:
+        description: Optional report language (en or zh-CN).
+        type: string
+        required: false
+      target_branch:
+        description: Independently verified target branch name.
+        type: string
+        required: true
+      target_sha:
+        description: Full commit SHA of the trusted target branch.
+        type: string
+        required: true
+      required_checks:
+        description: Trusted JSON array of required check names and decimal appId strings.
+        type: string
+        required: true
+    outputs:
+      can_proceed:
+        description: Only the string true authorizes the next step.
+        value: ${{ jobs.validate.outputs.can_proceed || 'false' }}
+
+permissions:
+  contents: read
+  checks: read
+
+jobs:
+  validate:
+    name: janus-release
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    outputs:
+      can_proceed: ${{ steps.gate.outputs.can_proceed || 'false' }}
+    steps:
+      - name: Verify caller event
+        shell: node {0}
+        run: |
+          if (process.env.GITHUB_EVENT_NAME !== 'release') {
+            console.error('Expected a release event.');
+            process.exit(1);
+          }
+
+      - id: release
+        uses: ArgoOak/Janus/actions/release@76d97242a0dae7d4ef687386f321d4e8150bcb2a
+        with:
+          locale: ${{ inputs.locale }}
+          target_branch: ${{ inputs.target_branch }}
+          target_sha: ${{ inputs.target_sha }}
+          required_checks: ${{ inputs.required_checks }}
+
+      - id: gate
+        name: Require every check to pass
+        shell: node {0}
+        env:
+          RELEASE_RESULT: ${{ steps.release.outcome }}:${{ steps.release.outputs.can_proceed }}
+        run: |
+          const checks = ['RELEASE_RESULT'];
+          if (!checks.every(key => process.env[key] === 'success:true')) {
+            console.error('Janus requires an explicit passing result from every check.');
+            process.exit(1);
+          }
+          require('node:fs').appendFileSync(process.env.GITHUB_OUTPUT, 'can_proceed=true\n');
