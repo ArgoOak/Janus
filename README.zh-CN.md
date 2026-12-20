@@ -1,6 +1,9 @@
 # Janus
 
-[English](README.md) · [文档地图](docs/README.md) · [参与开发](CONTRIBUTING.md) · [安全反馈](SECURITY.md)
+[![English](docs/badges/language.zh-CN.svg)](README.md)
+[![文档地图](docs/badges/roadmap.zh-CN.svg)](docs/README.md)
+[![参与开发](docs/badges/contribute.zh-CN.svg)](CONTRIBUTING.md)
+[![安全反馈](docs/badges/security.zh-CN.svg)](SECURITY.md)
 
 Janus 用于在多个 GitHub 仓库之间复用分支和标签保护策略。提供可导入的 Ruleset JSON、独立 Action 和可复用工作流。Janus 已在自身 PR 中使用这些检查。
 
