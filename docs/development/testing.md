@@ -11,13 +11,20 @@
 
 修改入口或其依赖后先执行 `npm run build:actions`，再执行 `npx --no-install vitest run tests/integration/actions.test.ts`。提交各入口的 `action.yml` 和生成的 `dist/index.cjs`，不要手改打包文件。构建脚本按实际打包依赖附带许可文本。测试把每个产物复制到独立临时目录，使用合成事件和模拟 API，检查退出码、输出、摘要和敏感信息。真实运行器、权限和工作流调度另行验证。
 
-PR 先运行目标分支对应的 `janus-branch-policy-master` 或 `janus-branch-policy-develop`。该作业只读事件字段，不检出代码、不安装依赖。通过后并行运行五项检查，构建作业还导入核心包和报告包的编译结果并生成样例报告。失败时跳过整个矩阵，保留 `janus-quality` 汇总作业明确报告失败。PR 要求来源和矩阵同时成功。手动触发及 master 推送没有 PR 来源，直接运行矩阵并汇总。
+PR 按以下顺序运行。前两步不检出候选代码。
 
-`tests/integration/branch-policy.test.ts` 解析实际工作流，核对作业依赖并用合成事件字段执行内联脚本。每个来源用例同时运行默认配置下的 A01、A02，要求两条规则均执行、无引擎错误，且汇总结论与脚本退出状态及用例预期一致。此对照仅覆盖 Janus 默认策略。
+1. `janus-branch-policy-master` 或 `janus-branch-policy-develop` 只读事件字段。快速拒绝非法来源，保留两个目标分支现有的必需检查名称。
+2. 通过后调用固定提交的 PR 复用工作流，从 base 读取配置。Janus 的 [Standard 配置](../../.github/janus.yml)启用全部检查组。完整工作流再次独立校验名称和来源，并检查标题、提交及文件。`janus-governance` 要求来源和复用工作流都成功，且 `can_proceed` 严格等于字符串 `true`。
+3. 治理通过后并行运行五项工程检查。构建作业导入核心包和报告包的编译结果并生成样例报告。`janus-quality` 核对来源、治理和矩阵结果。前序失败或跳过时仍请求汇总，缺失结果不能放行。整次运行被取消时仍须重新取得成功检查。
+4. 手动触发及 master 分支推送仅执行工程矩阵和质量汇总。非 PR 的跳过作业使用单独的名称，不能作为 PR 治理通过的证据。
+
+[版本工作流](../../.github/workflows/version-governance.yml)使用独立的 `janus-version-governance` 汇总。核对当前事件对应的调用成功且明确放行，另一项必须跳过。输入见[发布策略](release.md)。
+
+`tests/integration/branch-policy.test.ts` 解析实际工作流，核对作业依赖并用合成事件字段执行内联脚本。每个来源用例同时运行默认配置下的 A01、A02，要求两条规则均执行、无引擎错误，且汇总结论与脚本退出状态及用例预期一致。此对照仅覆盖 Janus 默认策略。另用合成作业结果验证两套汇总脚本，覆盖拒绝、取消、跳过、未知事件和缺失输出。
 
 用 `npx --no-install vitest run tests/integration/branch-policy.test.ts packages/rules/tests` 复核分支治理。保留 `9007199254740992` 与 `9007199254740993` 这组字符串 ID，两者转成 JavaScript 数字后会相等。测试也核对仓库改名、来源或目标 ID 无效，以及同仓库从生产分支向整合分支同步的情况。
 
-运行 `actionlint .github/workflows/ci.yml .github/workflows/janus-pr.yml .github/workflows/janus-tag.yml .github/workflows/janus-release.yml` 检查工作流语法。用 `npx --no-install vitest run tests/integration/reusable-workflows.test.ts` 核对三套复用工作流的触发方式、固定引用、输入、只读权限和步骤顺序。测试隔离执行事件校验和最终判断脚本，模拟失败、取消、跳过与缺失输出。实际调度、必需检查和合并按钮需按[启用步骤](bootstrap.md#pr-来源校验)在 GitHub 验证。
+运行 `actionlint .github/workflows/ci.yml .github/workflows/version-governance.yml .github/workflows/janus-pr.yml .github/workflows/janus-tag.yml .github/workflows/janus-release.yml` 检查工作流语法。用 `npx --no-install vitest run tests/integration/reusable-workflows.test.ts` 核对三套复用工作流的触发方式、固定引用、输入、只读权限和步骤顺序。测试隔离执行事件校验和最终判断脚本，模拟失败、取消、跳过与缺失输出。实际调度、必需检查和合并按钮需按[启用步骤](bootstrap.md#pr-来源校验)在 GitHub 验证。
 
 行覆盖率目标为整体 90%，核心、规则和配置各 95%，适配器及报告模块各 85%。当前已设置整体、核心、规则、配置、适配器和报告模块阈值。J00 校验版本、npm 发布边界和本地 Markdown 链接。后续增加规则正反例、事件契约、回归、JSON 及真实仓库验收。模拟结果与云端执行分开记录。
 

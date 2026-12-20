@@ -1,0 +1,54 @@
+name: Janus version governance
+
+on:
+  push:
+    tags: ['v*']
+  release:
+    types: [published]
+
+permissions: {}
+
+jobs:
+  tag:
+    if: github.event_name == 'push'
+    permissions:
+      contents: read
+    uses: ArgoOak/Janus/.github/workflows/janus-tag.yml@852643bc81fd800ba6854e9b0a4cf3f41bb5d2ea
+    with:
+      target_branch: ${{ vars.JANUS_TARGET_BRANCH }}
+      target_sha: ${{ vars.JANUS_TARGET_SHA }}
+
+  release:
+    if: github.event_name == 'release'
+    permissions:
+      contents: read
+      checks: read
+    uses: ArgoOak/Janus/.github/workflows/janus-release.yml@852643bc81fd800ba6854e9b0a4cf3f41bb5d2ea
+    with:
+      target_branch: ${{ vars.JANUS_TARGET_BRANCH }}
+      target_sha: ${{ vars.JANUS_TARGET_SHA }}
+      required_checks: ${{ vars.JANUS_REQUIRED_CHECKS }}
+
+  report:
+    name: janus-version-governance
+    if: always()
+    needs: [tag, release]
+    runs-on: ubuntu-latest
+    timeout-minutes: 2
+    steps:
+      - name: Require the selected version workflow to pass
+        shell: node {0}
+        env:
+          EVENT: ${{ github.event_name }}
+          TAG: ${{ needs.tag.result }}
+          TAG_APPROVED: ${{ needs.tag.outputs.can_proceed }}
+          RELEASE: ${{ needs.release.result }}
+          RELEASE_APPROVED: ${{ needs.release.outputs.can_proceed }}
+        run: |
+          const { EVENT, TAG, TAG_APPROVED, RELEASE, RELEASE_APPROVED } = process.env;
+          const tag = EVENT === 'push' && TAG === 'success' && TAG_APPROVED === 'true' && RELEASE === 'skipped';
+          const release = EVENT === 'release' && RELEASE === 'success' && RELEASE_APPROVED === 'true' && TAG === 'skipped';
+          if (!tag && !release) {
+            console.error('::error::Version governance did not pass. Check the target pin and required results.');
+            process.exit(1);
+          }

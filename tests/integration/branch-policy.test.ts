@@ -1,6 +1,6 @@
 import { readFileSync } from 'node:fs';
 import { Script } from 'node:vm';
-import { resolveConfig } from '@janus/config';
+import { parseConfigYaml, resolveConfig } from '@janus/config';
 import { executeRules, RuleRegistry, type PullRequestEvent } from '@janus/core';
 import { renderReports } from '@janus/reporter';
 import { branchNameRule, pullRequestSourceRule } from '@janus/rules';
@@ -8,11 +8,21 @@ import { expect, it } from 'vitest';
 import { parse } from 'yaml';
 
 type Step = { shell: string; run: string; env: Record<string, string> };
+const workflowPin = '852643bc81fd800ba6854e9b0a4cf3f41bb5d2ea';
+type Summary = { steps: [Step]; if: string; needs: string[]; name: string; permissions?: object };
+const version = parse(readFileSync('.github/workflows/version-governance.yml', 'utf8')) as {
+  on: object;
+  permissions: object;
+  jobs: { tag: object; release: object; report: Summary };
+};
+
 const { jobs } = parse(readFileSync('.github/workflows/ci.yml', 'utf8')) as {
   jobs: {
     policy: { steps: [Step]; if: string; permissions: object; name: string };
     checks: { needs: string; if: string };
-    quality: { steps: [Step]; if: string; needs: string[]; name: string };
+    review: object;
+    governance: Summary;
+    quality: Summary;
   };
 };
 
@@ -93,16 +103,36 @@ it('gates the matrix on PR policy and always aggregates both results', () => {
     BASE_ID: '${{ github.event.pull_request.base.repo.id }}',
     HEAD_ID: '${{ github.event.pull_request.head.repo.id }}',
   });
-  expect(jobs.checks.needs).toBe('policy');
+  expect(jobs.review).toEqual({
+    needs: 'policy',
+    if: "github.event_name == 'pull_request' && needs.policy.result == 'success'",
+    permissions: { contents: 'read', 'pull-requests': 'read' },
+    uses: 'ArgoOak/Janus/.github/workflows/janus-pr.yml@' + workflowPin,
+  });
+  expect(jobs.governance.name).toBe(
+    "${{ github.event_name == 'pull_request' && 'janus-governance' || 'janus-non-pr' }}",
+  );
+  expect(jobs.governance.permissions).toEqual({});
+  expect(jobs.governance.needs).toEqual(['policy', 'review']);
+  expect(jobs.governance.if).toBe("always() && github.event_name == 'pull_request'");
+  expect(jobs.governance.steps).toHaveLength(1);
+  expect(jobs.governance.steps[0].env).toEqual({
+    POLICY: '${{ needs.policy.result }}',
+    REVIEW: '${{ needs.review.result }}',
+    APPROVED: '${{ needs.review.outputs.can_proceed }}',
+  });
+  expect(jobs.checks.needs).toBe('governance');
   expect(jobs.checks.if).toBe(
-    "${{ !cancelled() && (github.event_name != 'pull_request' || needs.policy.result == 'success') }}",
+    "${{ !cancelled() && (github.event_name != 'pull_request' || needs.governance.result == 'success') }}",
   );
   expect(jobs.quality.name).toBe('janus-quality');
   expect(jobs.quality.if).toBe('always()');
-  expect(jobs.quality.needs).toEqual(['policy', 'checks']);
+  expect(jobs.quality.needs).toEqual(['policy', 'governance', 'checks']);
+  expect(jobs.quality.permissions).toEqual({});
   expect(jobs.quality.steps[0].env).toEqual({
     EVENT: '${{ github.event_name }}',
     POLICY: '${{ needs.policy.result }}',
+    GOVERNANCE: '${{ needs.governance.result }}',
     RESULT: '${{ needs.checks.result }}',
   });
 });
@@ -228,5 +258,91 @@ it.each([
   ['workflow_dispatch', 'skipped', 'success', 0],
   ['workflow_dispatch', 'skipped', 'skipped', 1],
 ] as const)('aggregates %s / %s / %s', (EVENT, POLICY, RESULT, expected) => {
-  expect(run(jobs.quality.steps[0], { EVENT, POLICY, RESULT }).status).toBe(expected);
+  const GOVERNANCE = EVENT === 'pull_request' ? 'success' : 'skipped';
+  expect(run(jobs.quality.steps[0], { EVENT, POLICY, GOVERNANCE, RESULT }).status).toBe(expected);
 });
+
+it('uses the standard policy without local overrides', () => {
+  const repo = parseConfigYaml(readFileSync('.github/janus.yml', 'utf8'));
+  expect(repo).toEqual({ version: 1, preset: 'Standard' });
+  expect(resolveConfig(repo)).toEqual(config);
+});
+
+it('requires a successful source and an explicit approval before starting the matrix', () => {
+  const gate = jobs.governance.steps[0];
+  const passed = { POLICY: 'success', REVIEW: 'success', APPROVED: 'true' };
+  expect(run(gate, passed).status).toBe(0);
+  for (const status of ['skipped', 'failure', 'cancelled', '']) {
+    expect(run(gate, { ...passed, POLICY: status }).status).toBe(1);
+    expect(run(gate, { ...passed, REVIEW: status }).status).toBe(1);
+    expect(
+      run(jobs.quality.steps[0], {
+        EVENT: 'pull_request',
+        POLICY: 'success',
+        GOVERNANCE: status,
+        RESULT: 'success',
+      }).status,
+    ).toBe(1);
+  }
+  for (const APPROVED of ['false', 'TRUE', '', '1']) {
+    expect(run(gate, { ...passed, APPROVED }).status).toBe(1);
+  }
+});
+
+it('calls only the tagged or published event workflow with trusted repository inputs', () => {
+  expect(version.on).toEqual({ push: { tags: ['v*'] }, release: { types: ['published'] } });
+  expect(version.permissions).toEqual({});
+  expect(Object.keys(version.jobs)).toEqual(['tag', 'release', 'report']);
+  const target = {
+    target_branch: '${{ vars.JANUS_TARGET_BRANCH }}',
+    target_sha: '${{ vars.JANUS_TARGET_SHA }}',
+  };
+  expect(version.jobs.tag).toEqual({
+    if: "github.event_name == 'push'",
+    permissions: { contents: 'read' },
+    uses: 'ArgoOak/Janus/.github/workflows/janus-tag.yml@' + workflowPin,
+    with: target,
+  });
+  expect(version.jobs.release).toEqual({
+    if: "github.event_name == 'release'",
+    permissions: { contents: 'read', checks: 'read' },
+    uses: 'ArgoOak/Janus/.github/workflows/janus-release.yml@' + workflowPin,
+    with: { ...target, required_checks: '${{ vars.JANUS_REQUIRED_CHECKS }}' },
+  });
+  const { report } = version.jobs;
+  expect(report.name).toBe('janus-version-governance');
+  expect(report.if).toBe('always()');
+  expect(report.needs).toEqual(['tag', 'release']);
+  expect(report.steps).toHaveLength(1);
+  expect(report.steps[0].env).toEqual({
+    EVENT: '${{ github.event_name }}',
+    TAG: '${{ needs.tag.result }}',
+    TAG_APPROVED: '${{ needs.tag.outputs.can_proceed }}',
+    RELEASE: '${{ needs.release.result }}',
+    RELEASE_APPROVED: '${{ needs.release.outputs.can_proceed }}',
+  });
+});
+
+it.each(['push', 'release'])(
+  'only accepts an affirmative result for the selected %s workflow',
+  (EVENT) => {
+    const job = EVENT === 'push' ? 'TAG' : 'RELEASE';
+    const other = job === 'TAG' ? 'RELEASE' : 'TAG';
+    const approved = job + '_APPROVED';
+    const gate = version.jobs.report.steps[0];
+    const passed = { EVENT, [job]: 'success', [other]: 'skipped', [approved]: 'true' };
+    expect(run(gate, passed).status).toBe(0);
+    expect(run(gate, { ...passed, EVENT: 'workflow_dispatch' }).status).toBe(1);
+    for (const status of ['failure', 'skipped', 'cancelled', '']) {
+      expect(run(gate, { ...passed, [job]: status }).status).toBe(1);
+    }
+    for (const status of ['success', 'failure', 'cancelled', '']) {
+      expect(run(gate, { ...passed, [other]: status }).status).toBe(1);
+    }
+    for (const output of ['false', 'TRUE', '']) {
+      expect(
+        run(gate, { ...passed, [approved]: output, [other + '_APPROVED']: 'true' }).status,
+      ).toBe(1);
+    }
+  },
+);

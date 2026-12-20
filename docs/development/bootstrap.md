@@ -40,13 +40,15 @@
 
 ## PR 来源校验
 
-1. 先用 `ci/branch-policy → develop` 验证来源检查通过后才启动五项并行任务，确认 `janus-quality` 成功。复核工作流差异后按正常 PR 流程合入。
+1. 用合法任务分支向 develop 提交 PR。确认来源检查与完整治理通过后才启动五项并行任务，核对 `janus-quality` 成功。复核工作流差异后按正常 PR 流程合入。
 2. 在 `protect-develop` 的 Required status checks 中保留 `janus-quality`，增加来自 GitHub Actions 的 `janus-branch-policy-develop`。在 `protect-master` 中保留 `janus-quality`，只增加对应的 `janus-branch-policy-master`。分别确认目标检查已有可选的成功记录。若 master 暂无记录，先用本仓库真实的合规发布或热修复 PR 验证，启用后再合并。不要选择非 PR 作业或另一目标的检查。
-3. 在 develop 含新工作流后新建或重新打开 `develop → master` 测试 PR，核对运行的提交和工作流版本。预期来源检查与汇总失败，五项矩阵任务均未启动，合并被阻止。关闭测试 PR，保留 develop。不要重跑旧提交的检查作为新版本证据。
+3. 在 develop 含新工作流后新建或重新打开 `develop → master` 测试 PR，核对运行的提交和工作流版本。预期来源检查失败，完整 PR 复用工作流及五项矩阵任务均未启动，`janus-governance` 和 `janus-quality` 汇总失败，合并被阻止。关闭测试 PR，保留 develop。不要重跑旧提交的检查作为新版本证据。
 4. 两条长期分支均须单独验证直接推送被拒绝。每次测试提交和推送均需事先授权，核对远程拒绝原因与分支指针。
 
 两条长期分支均包含新工作流且必需检查生效前，由维护者人工核对来源。工作流随候选变更运行，合并人须复核工作流改动。来源检查不证明分支的创建起点。
 
 ## 完整治理
+
+先核对[实际工作流](../../.github/workflows/ci.yml)引用的复用工作流和内部 Action 的完整 SHA 均已在上游可访问。依赖提交须长期保留，不能只依赖即将删除的任务分支。若固定引用仅存在于本次任务分支，合并前需确保这些提交进入长期历史，或先单独合入依赖并更新引用。
 
 J08 在真实 PR 核实治理检查名称、来源及正反例后，更新已有规则，加入 `janus-governance`。核对拒绝、跳过、取消和正常通过路径。记录界面证据和恢复方式。复用时按目标仓库核对可用权限和检查名称，不直接套用 Janus 自身工程检查。

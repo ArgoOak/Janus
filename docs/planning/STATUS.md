@@ -14,7 +14,7 @@
 
 [J05 版本与发布治理](milestones/J05.md) 已随 [PR #16](https://github.com/ArgoOak/Janus/pull/16) 合入 develop（`077f0e4`）。
 
-[J06 Actions 集成](milestones/J06.md) 的 T001 已本地提交（`0035a97`）。T002 已本地提交（`76d9724`）。T003 的 PR、标签和发布复用工作流已通过本地语法和模拟测试，待提交。下一项为 T004 Janus 自身调用与失败汇总。Janus 自身 CI 仍使用内联来源校验。
+[J06 Actions 集成](milestones/J06.md) 的 T001 已本地提交（`0035a97`）。T002 已本地提交（`76d9724`）。T003 已本地提交（`852643b`）。T004 已接入三套固定引用的复用工作流和失败汇总，待提交。下一项为 T005 工作流和 dist 一致性检查。远程调度和规则集验收待验证。
 
 每次本地提交和远程推送分别获得明确授权。执行前阅读[开发规则](../../AGENTS.md)和[测试说明](../development/testing.md)。
 
