@@ -4,7 +4,7 @@
 
 Janus 用于在多个 GitHub 仓库之间复用分支和标签保护策略。计划提供可导入的 Ruleset JSON、独立 Action 和可复用工作流。Janus 自身也将使用同一套规则。
 
-**J01 · 核心基础设施。** 内部包 `@janus/core` 负责执行规则和汇总结果，`@janus/reporter` 将同一批结果渲染为控制台文本和 Markdown 报告。工作流复用和规则文件分别计划在 J06、J07 提供，暂时没有可供其他仓库安装的版本。
+**J02 · 配置系统。** `@janus/config` 已定义[配置类型](docs/architecture/configuration.md)，YAML 加载与校验尚未接入。 内部包 `@janus/core` 负责执行规则和汇总结果，`@janus/reporter` 将同一批结果渲染为控制台文本和 Markdown 报告。工作流复用和规则文件分别计划在 J06、J07 提供，暂时没有可供其他仓库安装的版本。
 
 ## 在本机验证
 

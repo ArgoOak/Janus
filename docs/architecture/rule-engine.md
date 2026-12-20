@@ -4,7 +4,7 @@
 
 ## 规范化输入
 
-`@janus/core` 导出 `JanusInput<Config>`。调用方提供从目标提交解析的只读配置 `config`、规范化事件 `event` 和可选的 `facts`。配置字段由 J02 定义。只读类型约束 TypeScript 调用方，外部数据仍需经适配器校验。
+`@janus/core` 导出 `JanusInput<Config>`。调用方提供从目标提交解析的只读配置 `config`、规范化事件 `event` 和可选的 `facts`。配置系统使用 `JanusInput<ResolvedConfig>`，配置类型见[配置数据模型](configuration.md#配置数据模型)。只读类型约束 TypeScript 调用方，外部数据仍需经适配器校验。
 
 | `event.kind`   | 目标快照以外的输入                    |
 | -------------- | ------------------------------------- |

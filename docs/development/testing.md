@@ -13,8 +13,10 @@ PR 先运行目标分支对应的 `janus-branch-policy-master` 或 `janus-branch
 
 `tests/integration/branch-policy.test.ts` 解析实际工作流，核对作业依赖并用合成事件字段执行内联脚本。运行 `actionlint .github/workflows/ci.yml` 检查工作流语法。实际调度、必需检查和合并按钮需按[启用步骤](bootstrap.md#pr-来源校验)在 GitHub 验证。
 
-行覆盖率目标为整体 90%，核心、规则和配置各 95%，适配器及报告模块各 85%。当前已设置整体、核心和报告模块阈值。J00 校验版本、npm 发布边界和本地 Markdown 链接。后续增加规则正反例、事件契约、配置集成、回归、JSON 及真实仓库验收。模拟结果与云端执行分开记录。
+行覆盖率目标为整体 90%，核心、规则和配置各 95%，适配器及报告模块各 85%。当前已设置整体、核心、配置和报告模块阈值。J00 校验版本、npm 发布边界和本地 Markdown 链接。后续增加规则正反例、事件契约、配置集成、回归、JSON 及真实仓库验收。模拟结果与云端执行分开记录。
 
 可用 `npx --no-install vitest run tests/integration/core-pipeline.test.ts` 单独验证核心包与报告包。测试使用合成事件和示例规则，核对同仓库与 Fork 的身份判定、规则清单预检、缺失与空输入、异常隔离、全部跳过和双语报告。两种语言的控制台与 Markdown 输出应保留规则顺序和放行结论，且不回显测试中的 PR 标题或异常原文。
 
-根目录类型检查和 Vitest 将 `@janus/core` 和 `@janus/reporter` 解析到源码，独立 CI 任务可在没有 `dist` 的工作区运行。报告包的构建配置清空源码映射，通过核心包导出的声明检查依赖。首次构建在根目录运行 `npm run build`，依次生成核心包与报告包。
+配置模型测试中的 `expectTypeOf` 断言由 `npm run typecheck` 验证。单独运行 Vitest 只验证运行时行为，完整复核使用 `npm run check`。
+
+根目录类型检查和 Vitest 将 `@janus/config`、`@janus/core` 和 `@janus/reporter` 解析到源码，独立 CI 任务可在没有 `dist` 的工作区运行。报告包的构建配置清空源码映射，通过核心包导出的声明检查依赖。首次构建在根目录运行 `npm run build`，生成三个包的产物，核心包必须先于报告包构建。

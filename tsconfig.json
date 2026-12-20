@@ -6,6 +6,7 @@
     "moduleResolution": "NodeNext",
     "rootDir": ".",
     "paths": {
+      "@janus/config": ["./packages/config/src/index.ts"],
       "@janus/core": ["./packages/core/src/index.ts"],
       "@janus/reporter": ["./packages/reporter/src/index.ts"]
     },

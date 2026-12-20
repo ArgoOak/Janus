@@ -4,6 +4,7 @@ import { defineConfig } from 'vitest/config';
 export default defineConfig({
   resolve: {
     alias: {
+      '@janus/config': fileURLToPath(new URL('./packages/config/src/index.ts', import.meta.url)),
       '@janus/core': fileURLToPath(new URL('./packages/core/src/index.ts', import.meta.url)),
       '@janus/reporter': fileURLToPath(
         new URL('./packages/reporter/src/index.ts', import.meta.url),
@@ -19,6 +20,7 @@ export default defineConfig({
       reporter: ['text', 'json-summary'],
       thresholds: {
         lines: 90,
+        'packages/config/src/**/*.ts': { lines: 95 },
         'packages/core/src/**/*.ts': { lines: 95 },
         'packages/reporter/src/**/*.ts': { lines: 85 },
       },
