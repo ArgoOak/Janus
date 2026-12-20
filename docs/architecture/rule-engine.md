@@ -67,6 +67,12 @@ const results = executeRules(registry, input);
 const summary = aggregateResults(results);
 ```
 
+## 报告输出
+
+`@janus/reporter` 的 `renderReports(results)` 接收一次执行的完整结果，调用一次 `aggregateResults`，返回只读的 `summary`、`consoleText` 和 `markdown`。两种文本均显示整体判定、状态计数、失败分类与逐条明细，保留执行顺序。全部跳过时明确说明阻断原因。输入无效时沿用核心包的 `JanusError`。
+
+报告只展示通过校验的规则 ID、状态、错误编号、固定诊断和已知事实名称。自由文本字段（包括 `actual`、`expected`、`suggestion` 及未知原因键）不进入报告，避免泄露原始输入或破坏日志和表格结构。当前输出英文，业务规则尚无专属诊断时使用通用提示。报告包不读取环境变量，也不写入终端、文件或 GitHub。
+
 ## 错误分类与稳定编号
 
 `@janus/core` 导出只读目录 `JANUS_ERRORS`。编号采用 `JANUS-ERR-分类-三位序号`，与规则 ID 分开。已发布编号保持原义，新增错误使用新编号。调用方按编号判断，英文消息可以调整。

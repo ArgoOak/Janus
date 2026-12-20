@@ -4,7 +4,7 @@
 
 Janus is a toolkit for sharing GitHub branch and tag policies across repositories. Its first release will pair importable rulesets with reusable Actions. Janus will use the same policies it publishes.
 
-**J01 · Core infrastructure.** The internal `@janus/core` package defines normalized inputs and identifies the source of a pull request by repository ID. You can build and test it locally. Ruleset JSON and callable governance workflows are planned for J06–J07. There is no published Action to install yet.
+**J01 · Core infrastructure.** The internal `@janus/core` package runs and aggregates rules. `@janus/reporter` renders console and Markdown reports from the same results. Ruleset JSON and callable governance workflows are planned for J06–J07. There is no published Action to install yet.
 
 ## Run locally
 
@@ -16,6 +16,19 @@ npm run check
 ```
 
 The checks run ESLint, Prettier, TypeScript, Vitest with coverage, and the workspace build. Run `npm test` to repeat just the tests. No GitHub credentials are required.
+
+## Preview a report
+
+After building, run this example in a Node.js ES module from the workspace root.
+
+```js
+import { renderReports } from '@janus/reporter';
+
+const report = renderReports([{ id: 'JANUS-PR-001', status: 'passed' }]);
+process.stdout.write(report.consoleText);
+```
+
+Use `report.markdown` for a Markdown summary and `report.summary.canProceed` for the gate decision. The renderer returns text without writing files or posting to GitHub.
 
 ## Choose a contribution
 

@@ -85,7 +85,16 @@ jobs:
         run: npm run "${{ matrix.task }}"
       - name: Verify package exports
         if: matrix.task == 'build'
-        run: node --input-type=module -e "import { JANUS_VERSION } from '@janus/core'; console.log(JANUS_VERSION)"
+        run: |
+          node --input-type=module <<'NODE'
+          import assert from 'node:assert/strict';
+          import { JANUS_VERSION } from '@janus/core';
+          import { renderReports } from '@janus/reporter';
+          const report = renderReports([{ id: 'JANUS-PR-001', status: 'passed' }]);
+          assert.equal(report.summary.canProceed, true);
+          assert.match(report.markdown, /JANUS-PR-001/);
+          console.log(JANUS_VERSION);
+          NODE
 
   quality:
     name: janus-quality
