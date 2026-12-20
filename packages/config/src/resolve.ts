@@ -9,6 +9,7 @@ import {
   type ResolvedConfig,
 } from './model.js';
 import { validateConfigFile } from './loader.js';
+import { validatePolicy } from './validate.js';
 
 const defaults: ResolvedConfig = {
   version: CONFIG_VERSION,
@@ -119,7 +120,7 @@ export function resolveConfig(
   const messages = { ...profile.messages, ...file.messages };
   const sensitivePaths = file.files?.sensitivePaths ?? defaults.files.sensitivePaths;
 
-  return Object.freeze({
+  const resolved: ResolvedConfig = Object.freeze({
     version: CONFIG_VERSION,
     preset,
     locale: callerLocale(inputs) ?? file.locale ?? defaults.locale,
@@ -129,4 +130,6 @@ export function resolveConfig(
     tags: Object.freeze({ ...defaults.tags, ...file.tags }),
     checks: Object.freeze({ ...profile.checks, ...file.checks }),
   });
+  validatePolicy(resolved);
+  return resolved;
 }

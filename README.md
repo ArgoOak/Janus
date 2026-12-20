@@ -40,6 +40,8 @@ const config = resolveConfig(file, { locale: 'en' });
 console.log(config.preset, config.messages.commitMode); // Strict Strict
 ```
 
+Always call `resolveConfig` after parsing. It checks the combined settings. For example, setting only the production branch to `develop` conflicts with the default integration branch and raises `JANUS-ERR-CONFIG-012`. Choose distinct branches. Leave at least one check group enabled.
+
 Invalid input throws a `JanusError`. Keep the check blocked and report its code. For repository checks, use `loadTargetConfig(event, read)` with a trusted reader pinned to the target commit. Only a confirmed missing file returns `undefined`. Pass that result to `resolveConfig` to select Standard defaults. Callers can only override the report locale. Repository settings override preset fields and replace entire lists.
 
 ## Preview a report

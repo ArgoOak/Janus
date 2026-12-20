@@ -4,7 +4,7 @@
 
 [J00 工程初始化](milestones/J00.md)已完成。合法 PR、非法来源、长期分支直推拦截与两条规则集的必需检查均已核对。同仓库合法发布或热修复进入 master 的正向场景仍待实测。
 
-[J01 核心基础设施](milestones/J01.md) 已随 [PR #12](https://github.com/ArgoOak/Janus/pull/12) 合入 develop。[J02-T004 默认值与合并顺序](milestones/J02.md) 已完成，J02-T005 三种预设进入本地复核，下一项为 J02-T006 格式及规则冲突。现有来源检查仅用于 Janus 自身的 CI，可复用 Action 和规则集生成器尚未交付。
+[J01 核心基础设施](milestones/J01.md) 已随 [PR #12](https://github.com/ArgoOak/Janus/pull/12) 合入 develop。[J02-T005 三种预设](milestones/J02.md) 已完成，J02-T006 格式及规则冲突进入本地复核，下一项为 J02-T007 配置版本兼容性。现有来源检查仅用于 Janus 自身的 CI，可复用 Action 和规则集生成器尚未交付。
 
 每次本地提交和远程推送分别获得明确授权。执行前阅读[开发规则](../../AGENTS.md)和[测试说明](../development/testing.md)。
 

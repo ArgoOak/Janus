@@ -40,6 +40,8 @@ const config = resolveConfig(file, { locale: 'zh-CN' });
 console.log(config.preset, config.messages.commitMode); // Strict Strict
 ```
 
+解析后调用 `resolveConfig` 检查[合并后的配置](docs/architecture/configuration.md#格式与规则冲突校验)。例如，只把生产分支改成 `develop` 会与默认整合分支同名，触发 `JANUS-ERR-CONFIG-012`。请为两个长期分支设置不同的名称，并保留至少一组检查。
+
 无效输入会抛出 `JanusError`，应保持阻断并显示错误编号。仓库检查使用 `loadTargetConfig(event, read)`，由[可信读取器](docs/architecture/configuration.md#目标配置读取与-yaml-校验)按目标提交读取配置。只有确认文件不存在时才返回 `undefined`，将其传给 `resolveConfig` 即可使用 Standard 默认值。调用方只能覆盖报告语言。仓库配置按字段覆盖预设，列表整体替换。
 
 ## 预览报告

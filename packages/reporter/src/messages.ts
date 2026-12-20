@@ -44,6 +44,45 @@ const diagnostics = {
     en: 'Only the report locale may be supplied by the caller. Use en or zh-CN.',
     'zh-CN': '调用方只能指定报告语言 locale，请使用 en 或 zh-CN。',
   },
+  [JANUS_ERRORS.invalidBranchName.code]: {
+    en: 'Use short Git branch names for branches.production and branches.integration, without refs/.',
+    'zh-CN':
+      '请为 branches.production 和 branches.integration 填写有效的 Git 分支短名，省略 refs/ 前缀。',
+  },
+  [JANUS_ERRORS.invalidTaskType.code]: {
+    en: 'Use lowercase letters, digits and single internal hyphens in branches.taskTypes. Leave release, hotfix and spike out.',
+    'zh-CN':
+      'branches.taskTypes 仅使用小写字母、数字和单个内连字符，移除保留类型 release、hotfix 和 spike。',
+  },
+  [JANUS_ERRORS.branchConflict.code]: {
+    en: 'Choose distinct production and integration branches that do not overlap each other or short-lived branch prefixes.',
+    'zh-CN': '请区分生产分支与整合分支，避免两者同名、互为路径前缀或占用短期分支前缀。',
+  },
+  [JANUS_ERRORS.branchLimitConflict.code]: {
+    en: 'Increase branches.maxLength to fit both long-lived names and a minimal name for every short-lived branch type.',
+    'zh-CN': '请增大 branches.maxLength，使其能容纳两个长期分支名及各类短期分支的最短名称。',
+  },
+  [JANUS_ERRORS.invalidMessageType.code]: {
+    en: 'Use lowercase letters, digits and single internal hyphens for each entry in messages.types.',
+    'zh-CN': 'messages.types 中的类型仅使用小写字母、数字和单个内连字符。',
+  },
+  [JANUS_ERRORS.titleLimitConflict.code]: {
+    en: 'Increase messages.titleMaxLength to fit each allowed type, the separator and a one-character subject.',
+    'zh-CN': '请增大 messages.titleMaxLength，使每种允许的类型都能容纳分隔符及至少一个正文字符。',
+  },
+  [JANUS_ERRORS.invalidSensitivePath.code]: {
+    en: 'Use repository-relative paths in files.sensitivePaths with forward slashes and no empty, dot or parent segments.',
+    'zh-CN':
+      'files.sensitivePaths 须使用仓库相对路径和正斜杠，移除空路径段、当前目录和上级目录段。',
+  },
+  [JANUS_ERRORS.invalidTagPrefix.code]: {
+    en: 'Choose a tags.prefix that forms a valid short Git tag when followed by a version such as 1.0.0.',
+    'zh-CN': '请调整 tags.prefix，使其拼接 1.0.0 等版本号后成为有效的 Git 标签短名。',
+  },
+  [JANUS_ERRORS.noEnabledChecks.code]: {
+    en: 'Enable at least one check group in the resolved policy.',
+    'zh-CN': '请在合并后的配置中至少启用一组检查。',
+  },
   [JANUS_ERRORS.invalidRepositoryId.code]: {
     en: 'Use positive decimal repository IDs without leading zeros.',
     'zh-CN': '请将仓库 ID 写成不带前导零的十进制正整数字符串。',
