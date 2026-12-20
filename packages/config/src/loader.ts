@@ -3,7 +3,7 @@ import { JANUS_ERRORS, JanusError, type JanusEvent } from '@janus/core';
 import { Ajv2020 } from 'ajv/dist/2020.js';
 import { isAlias, isScalar, parseDocument, visit } from 'yaml';
 import schema from '../../../schemas/janus.schema.json' with { type: 'json' };
-import type { ConfigFile } from './index.js';
+import type { ConfigFile } from './model.js';
 
 const path = '.github/janus.yml';
 const validate = new Ajv2020({ strict: true, ownProperties: true }).compile<ConfigFile>(schema);
@@ -65,6 +65,11 @@ export function parseConfigYaml(source: string): ConfigFile {
     // Parser exceptions may contain the original document or private values.
     throw new JanusError(JANUS_ERRORS.invalidYaml, 'Invalid or unsupported YAML.');
   }
+  return validateConfigFile(value);
+}
+
+/** Reuse the same schema for YAML and programmatic configuration. */
+export function validateConfigFile(value: unknown): ConfigFile {
   if (!validate(value)) {
     throw new JanusError(
       JANUS_ERRORS.invalidConfigFile,

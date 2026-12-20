@@ -21,6 +21,8 @@ PR 先运行目标分支对应的 `janus-branch-policy-master` 或 `janus-branch
 
 用 `npx --no-install vitest run packages/config/tests/loader.test.ts` 复核目标提交读取、YAML 解析和失败诊断。测试提供合成的读取结果，不需要仓库权限。
 
+用 `npx --no-install vitest run packages/config/tests/resolve.test.ts` 复核默认值与合并顺序、显式关闭的检查、列表替换、配置冻结和调用方输入限制。
+
 配置模型和契约测试中的 `expectTypeOf` 断言由 `npm run typecheck` 验证。单独运行 Vitest 只验证运行时行为，完整复核使用 `npm run check`。
 
 根目录类型检查和 Vitest 将 `@janus/config`、`@janus/core` 和 `@janus/reporter` 解析到源码，独立 CI 任务可在没有 `dist` 的工作区运行。配置包和报告包的构建配置清空源码映射，通过核心包导出的声明检查依赖。首次构建在根目录运行 `npm run build`，生成三个包的产物，核心包必须先于配置包和报告包构建。

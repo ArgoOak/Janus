@@ -4,7 +4,7 @@
 
 Janus is a toolkit for sharing GitHub branch and tag policies across repositories. Its first release will pair importable rulesets with reusable Actions. Janus will use the same policies it publishes.
 
-**J02 · Configuration.** The internal `@janus/config` package defines configuration types. The [v1 JSON Schema](schemas/janus.schema.json) describes the repository file. Use `parseConfigYaml(text)` to validate a single YAML 1.2 document up to 64 KiB. It returns the settings supplied in the file. Default resolution and GitHub access are pending. `@janus/core` runs and aggregates rules. `@janus/reporter` renders console and Markdown reports from the same results. Ruleset JSON and callable governance workflows are planned for J06–J07. There is no published Action to install yet.
+**J02 · Configuration.** The internal `@janus/config` package defines configuration types. The [v1 JSON Schema](schemas/janus.schema.json) describes the repository file. Use `parseConfigYaml(text)` to validate a single YAML 1.2 document up to 64 KiB. It returns the settings supplied in the file. Use `resolveConfig` to apply defaults and the selected preset. GitHub access is still pending. `@janus/core` runs and aggregates rules. `@janus/reporter` renders console and Markdown reports from the same results. Ruleset JSON and callable governance workflows are planned for J06–J07. There is no published Action to install yet.
 
 ## Run locally
 
@@ -17,18 +17,19 @@ npm run check
 
 The checks run ESLint, Prettier, TypeScript, Vitest with coverage, and the workspace build. Run `npm test` to repeat just the tests. No GitHub credentials are required.
 
-## Validate configuration text
+## Validate and resolve configuration
 
 After building, run this example in a Node.js ES module at the workspace root.
 
 ```js
-import { parseConfigYaml } from '@janus/config';
+import { parseConfigYaml, resolveConfig } from '@janus/config';
 
-const config = parseConfigYaml('version: 1\npreset: Standard\n');
-console.log(config.preset);
+const file = parseConfigYaml('version: 1\nbranches: { production: stable }\n');
+const config = resolveConfig(file, { locale: 'en' });
+console.log(config.branches.production, config.branches.integration); // stable develop
 ```
 
-Invalid input throws a `JanusError`. Keep the check blocked and report its code. For repository checks, use `loadTargetConfig(event, read)` with a trusted reader pinned to the target commit. Only a confirmed missing file returns `undefined`.
+Invalid input throws a `JanusError`. Keep the check blocked and report its code. For repository checks, use `loadTargetConfig(event, read)` with a trusted reader pinned to the target commit. Only a confirmed missing file returns `undefined`. Pass that result to `resolveConfig` to select Standard defaults. Callers can only override the report locale. Repository settings override preset fields and replace entire lists.
 
 ## Preview a report
 

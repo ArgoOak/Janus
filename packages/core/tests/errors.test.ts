@@ -39,6 +39,7 @@ describe('stable error identifiers', () => {
       configTooLarge: 'JANUS-ERR-CONFIG-006',
       invalidConfigFile: 'JANUS-ERR-CONFIG-007',
       configReadFailed: 'JANUS-ERR-CONFIG-008',
+      invalidConfigInputs: 'JANUS-ERR-CONFIG-009',
       invalidRepositoryId: 'JANUS-ERR-INPUT-001',
       invalidEvent: 'JANUS-ERR-INPUT-002',
       missingFacts: 'JANUS-ERR-INPUT-003',

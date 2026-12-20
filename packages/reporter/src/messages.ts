@@ -40,6 +40,10 @@ const diagnostics = {
     en: 'Verify the target repository ID, commit SHA and read access to .github/janus.yml.',
     'zh-CN': '请核对目标仓库 ID、提交 SHA 和 .github/janus.yml 的读取权限。',
   },
+  [JANUS_ERRORS.invalidConfigInputs.code]: {
+    en: 'Only the report locale may be supplied by the caller. Use en or zh-CN.',
+    'zh-CN': '调用方只能指定报告语言 locale，请使用 en 或 zh-CN。',
+  },
   [JANUS_ERRORS.invalidRepositoryId.code]: {
     en: 'Use positive decimal repository IDs without leading zeros.',
     'zh-CN': '请将仓库 ID 写成不带前导零的十进制正整数字符串。',

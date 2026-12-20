@@ -15,6 +15,7 @@ export const JANUS_ERRORS = Object.freeze({
   configTooLarge: define('CONFIG', '006'),
   invalidConfigFile: define('CONFIG', '007'),
   configReadFailed: define('CONFIG', '008'),
+  invalidConfigInputs: define('CONFIG', '009'),
   invalidRepositoryId: define('INPUT', '001'),
   invalidEvent: define('INPUT', '002'),
   missingFacts: define('INPUT', '003'),
