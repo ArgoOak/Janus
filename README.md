@@ -4,7 +4,7 @@
 
 Janus is a toolkit for sharing GitHub branch and tag policies across repositories. Its first release will pair importable rulesets with reusable Actions. Janus will use the same policies it publishes.
 
-**J05 · Version and release governance.** Use `@janus/rules` to check branch names, PR sources, titles, commit messages, files, release versions, annotated tags and release readiness locally. The internal `@janus/config` package defines configuration types. The [v1 JSON Schema](schemas/janus.schema.json) describes the repository file. Use `parseConfigYaml(text)` to validate a single YAML 1.2 document up to 64 KiB. It returns the settings supplied in the file. Use `resolveConfig` to apply defaults and the selected preset. GitHub access is still pending. `@janus/core` runs and aggregates rules. `@janus/reporter` renders console and Markdown reports from the same results. Ruleset JSON and callable governance workflows are planned for J06–J07. There is no published Action to install yet.
+**J06 · Actions integration.** Use `@janus/rules` to check branch names, PR sources, titles, commit messages, files, release versions, annotated tags and release readiness locally. The internal `@janus/config` package defines configuration types. The [v1 JSON Schema](schemas/janus.schema.json) describes the repository file. Use `parseConfigYaml(text)` to validate a single YAML 1.2 document up to 64 KiB. It returns the settings supplied in the file. Use `resolveConfig` to apply defaults and the selected preset. The internal GitHub adapter is read-only. `@janus/core` runs and aggregates rules. `@janus/reporter` renders console and Markdown reports from the same results. Ruleset JSON and callable governance workflows are planned for J06–J07. There is no published Action to install yet.
 
 ## Run locally
 
@@ -183,6 +183,28 @@ if (!report.summary.canProceed) process.exitCode = 1;
 Keep both required names and remove the second result to see a missing check. Add `{ path: 'docs/.gitkeep', size: 0 }` to the tree to block even the first alpha. The example names and sizes are synthetic. Supply the full candidate tree, including verified sizes for the root changelog, license and workflow files. Obtain required names from trusted policy separately from the results. Verify each result's origin and commit before passing it in.
 
 Use Standard or Strict. Disabling a required group blocks the complete check. Read the [release checklist](docs/architecture/rule-engine.md#a08-发布检查) before integrating. The caller must stop on errors and still needs authorization to publish.
+
+## Read a GitHub event
+
+After building, call the adapter from trusted Node.js code. This example checks only PR source policy. Supply a trusted repository identity such as `{ id: '101', fullName: 'example/project' }`, the GitHub PR payload and a read-only token. The example performs no request until called.
+
+```js
+import { readGitHubInput } from '@janus/github';
+import { executeRules, RuleRegistry } from '@janus/core';
+import { pullRequestSourceRule } from '@janus/rules';
+import { renderReports } from '@janus/reporter';
+
+export async function previewSource(repository, payload, readToken) {
+  const input = await readGitHubInput(
+    { eventName: 'pull_request', repository, payload, facts: [] },
+    readToken,
+  );
+  const results = executeRules(new RuleRegistry([pullRequestSourceRule]), input);
+  return renderReports(results, input.config.locale);
+}
+```
+
+Omit `facts` to collect all inputs needed by enabled groups. Stop on errors. For push and release events, pass an independently pinned target. See the [adapter contract](docs/architecture/github.md) for limits and permissions. Run `npx --no-install vitest run packages/github/tests/adapter.test.ts` to try the synthetic cases offline.
 
 ## Choose a contribution
 

@@ -17,7 +17,7 @@ PR 先运行目标分支对应的 `janus-branch-policy-master` 或 `janus-branch
 
 运行 `actionlint .github/workflows/ci.yml` 检查工作流语法。实际调度、必需检查和合并按钮需按[启用步骤](bootstrap.md#pr-来源校验)在 GitHub 验证。
 
-行覆盖率目标为整体 90%，核心、规则和配置各 95%，适配器及报告模块各 85%。当前已设置整体、核心、规则、配置和报告模块阈值。J00 校验版本、npm 发布边界和本地 Markdown 链接。后续增加规则正反例、事件契约、回归、JSON 及真实仓库验收。模拟结果与云端执行分开记录。
+行覆盖率目标为整体 90%，核心、规则和配置各 95%，适配器及报告模块各 85%。当前已设置整体、核心、规则、配置、适配器和报告模块阈值。J00 校验版本、npm 发布边界和本地 Markdown 链接。后续增加规则正反例、事件契约、回归、JSON 及真实仓库验收。模拟结果与云端执行分开记录。
 
 可用 `npx --no-install vitest run tests/integration/core-pipeline.test.ts` 单独验证核心包与报告包。测试使用合成事件和示例规则，核对同仓库与 Fork 的身份判定、规则清单预检、缺失与空输入、异常隔离、全部跳过和双语报告。两种语言的控制台与 Markdown 输出应保留规则顺序和放行结论，且不回显测试中的 PR 标题或异常原文。
 
@@ -53,4 +53,6 @@ PR 先运行目标分支对应的 `janus-branch-policy-master` 或 `janus-branch
 
 用 `npx --no-install vitest run packages/rules/tests/release.test.ts packages/rules/tests/tag.test.ts packages/rules/tests/version.test.ts packages/core/tests/aggregate.test.ts` 复核 [A08 发布检查](../architecture/rule-engine.md#a08-发布检查)。测试分别覆盖首发占位、文件缺失、错误来源、必需项缺失或重复、提交不匹配、未完成的检查及组合失败。构建后运行[完整示例](../../README.zh-CN.md#检查发布条件)并核对中英文报告。
 
-根目录类型检查和 Vitest 将 `@janus/config`、`@janus/core`、`@janus/rules` 和 `@janus/reporter` 解析到源码，独立 CI 任务可在没有 `dist` 的工作区运行。各依赖包构建时清空源码映射，通过已构建的声明检查依赖。首次构建在根目录运行 `npm run build`，核心包先于配置包和报告包构建，规则包还需要配置包的声明。
+用 `npx --no-install vitest run packages/github/tests/adapter.test.ts` 验证[只读 GitHub 适配器](../architecture/github.md)。测试在网络边界替换 `fetch`，仅使用合成数据，覆盖来源身份、快照变化、分页、文件树及完整文本、配置缺失与读取失败、标签解引用、历史版本及检查结果。不要向测试提供真实令牌。
+
+根目录类型检查和 Vitest 将 `@janus/config`、`@janus/core`、`@janus/github`、`@janus/rules` 和 `@janus/reporter` 解析到源码，独立 CI 任务可在没有 `dist` 的工作区运行。各依赖包构建时清空源码映射，通过已构建的声明检查依赖。首次构建在根目录运行 `npm run build`，核心包先于配置包和报告包构建，规则包和 GitHub 适配器还需要配置包的声明。

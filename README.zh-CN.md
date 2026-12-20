@@ -4,7 +4,7 @@
 
 Janus 用于在多个 GitHub 仓库之间复用分支和标签保护策略。计划提供可导入的 Ruleset JSON、独立 Action 和可复用工作流。Janus 自身也将使用同一套规则。
 
-**J05 · 版本与发布治理。** 使用 `@janus/rules` 在本地检查分支名、PR 来源、标题、提交信息、文件、发布版本、附注标签和发布条件。`@janus/config` 已定义[配置类型](docs/architecture/configuration.md)。[v1 JSON Schema](schemas/janus.schema.json) 描述仓库配置文件的结构。使用 `parseConfigYaml(text)` 校验不超过 64 KiB 的单份 YAML 1.2 文档，返回文件中指定的配置。使用 `resolveConfig` 应用默认值和预设。GitHub 读取尚未接入。内部包 `@janus/core` 负责执行规则和汇总结果，`@janus/reporter` 将同一批结果渲染为控制台文本和 Markdown 报告。工作流复用和规则文件分别计划在 J06、J07 提供，暂时没有可供其他仓库安装的版本。
+**J06 · Actions 集成。** 使用 `@janus/rules` 在本地检查分支名、PR 来源、标题、提交信息、文件、发布版本、附注标签和发布条件。`@janus/config` 已定义[配置类型](docs/architecture/configuration.md)。[v1 JSON Schema](schemas/janus.schema.json) 描述仓库配置文件的结构。使用 `parseConfigYaml(text)` 校验不超过 64 KiB 的单份 YAML 1.2 文档，返回文件中指定的配置。使用 `resolveConfig` 应用默认值和预设。内部 GitHub 适配器只执行读取操作。内部包 `@janus/core` 负责执行规则和汇总结果，`@janus/reporter` 将同一批结果渲染为控制台文本和 Markdown 报告。工作流复用和规则文件分别计划在 J06、J07 提供，暂时没有可供其他仓库安装的版本。
 
 ## 在本机验证
 
@@ -177,6 +177,28 @@ if (!report.summary.canProceed) process.exitCode = 1;
 保留两个必需检查名称，删除第二条结果，即可看到缺失提示。向文件树加入 `{ path: 'docs/.gitkeep', size: 0 }`，即使是首次 Alpha 也会阻断。示例中的检查名和字节数仅用于演示。接入时提供完整候选文件树及根目录变更日志、许可证和工作流的实际字节数。必需检查名称应从可信策略独立取得，逐项核实结果来源和提交。
 
 建议使用 Standard 或 Strict。关闭任何必需检查组都会阻断完整检查。接入前请阅读[发布清单](docs/architecture/rule-engine.md#a08-发布检查)。调用方遇到异常须停止，实际发布仍需单独授权。
+
+## 读取 GitHub 事件
+
+构建后在可信的 Node.js 代码中调用适配器。下面只检查 PR 来源。传入独立核实的仓库身份（如 `{ id: '101', fullName: 'example/project' }`）、GitHub PR 事件载荷和只读令牌。仅定义函数不会发起请求。
+
+```js
+import { readGitHubInput } from '@janus/github';
+import { executeRules, RuleRegistry } from '@janus/core';
+import { pullRequestSourceRule } from '@janus/rules';
+import { renderReports } from '@janus/reporter';
+
+export async function previewSource(repository, payload, readToken) {
+  const input = await readGitHubInput(
+    { eventName: 'pull_request', repository, payload, facts: [] },
+    readToken,
+  );
+  const results = executeRules(new RuleRegistry([pullRequestSourceRule]), input);
+  return renderReports(results, input.config.locale);
+}
+```
+
+省略 `facts` 时按启用的检查组收集所需数据。出现异常须停止。推送和发布事件还需独立固定可信目标。权限与限制见[适配器契约](docs/architecture/github.md)。执行 `npx --no-install vitest run packages/github/tests/adapter.test.ts` 可离线验证模拟场景。
 
 ## 参与开发
 

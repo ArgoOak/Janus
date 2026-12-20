@@ -55,6 +55,7 @@ describe('stable error identifiers', () => {
       missingFacts: 'JANUS-ERR-INPUT-003',
       invalidResults: 'JANUS-ERR-INPUT-004',
       duplicateResult: 'JANUS-ERR-INPUT-005',
+      githubSnapshot: 'JANUS-ERR-INPUT-006',
       invalidDefinition: 'JANUS-ERR-REGISTRY-001',
       invalidRuleId: 'JANUS-ERR-REGISTRY-002',
       duplicateRuleId: 'JANUS-ERR-REGISTRY-003',

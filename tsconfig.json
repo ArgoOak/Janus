@@ -9,6 +9,7 @@
       "@janus/config": ["./packages/config/src/index.ts"],
       "@janus/core": ["./packages/core/src/index.ts"],
       "@janus/reporter": ["./packages/reporter/src/index.ts"],
+      "@janus/github": ["./packages/github/src/index.ts"],
       "@janus/rules": ["./packages/rules/src/index.ts"]
     },
     "types": ["node"],

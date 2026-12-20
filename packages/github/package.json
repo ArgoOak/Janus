@@ -1,0 +1,20 @@
+{
+  "name": "@janus/github",
+  "version": "0.0.0",
+  "private": true,
+  "type": "module",
+  "license": "MIT",
+  "exports": {
+    ".": {
+      "types": "./dist/index.d.ts",
+      "import": "./dist/index.js"
+    }
+  },
+  "scripts": {
+    "build": "tsc -p tsconfig.build.json"
+  },
+  "dependencies": {
+    "@janus/config": "0.0.0",
+    "@janus/core": "0.0.0"
+  }
+}
