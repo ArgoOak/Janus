@@ -3,6 +3,9 @@ export const JANUS_VERSION = '0.0.0';
 
 export {
   getPullRequestOrigin,
+  isRepositoryPath,
+  type FileChange,
+  type TreeEntry,
   type BranchRef,
   type JanusEvent,
   type JanusFacts,

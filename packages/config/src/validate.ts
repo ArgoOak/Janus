@@ -1,4 +1,4 @@
-import { JANUS_ERRORS, JanusError } from '@janus/core';
+import { isRepositoryPath, JANUS_ERRORS, JanusError } from '@janus/core';
 import type { ResolvedConfig } from './model.js';
 
 const reserved = ['release', 'hotfix', 'spike'];
@@ -17,10 +17,8 @@ function validRef(name: string): boolean {
 }
 
 function validPath(path: string): boolean {
-  if (/^[a-z]:/i.test(path) || /[\\\p{Cc}]/u.test(path)) return false;
-  // A single trailing slash denotes a directory. Never normalize traversal segments.
-  const relative = path.endsWith('/') ? path.slice(0, -1) : path;
-  return relative.split('/').every((part) => part !== '' && part !== '.' && part !== '..');
+  // A single trailing slash denotes a configured directory.
+  return isRepositoryPath(path.endsWith('/') ? path.slice(0, -1) : path);
 }
 
 function validateBranches({ branches, checks }: ResolvedConfig): void {
