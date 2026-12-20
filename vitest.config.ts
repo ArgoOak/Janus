@@ -1,6 +1,12 @@
+import { fileURLToPath } from 'node:url';
 import { defineConfig } from 'vitest/config';
 
 export default defineConfig({
+  resolve: {
+    alias: {
+      '@janus/core': fileURLToPath(new URL('./packages/core/src/index.ts', import.meta.url)),
+    },
+  },
   test: {
     include: ['packages/**/*.test.ts', 'tests/**/*.test.ts'],
     passWithNoTests: false,
@@ -11,6 +17,7 @@ export default defineConfig({
       thresholds: {
         lines: 90,
         'packages/core/src/**/*.ts': { lines: 95 },
+        'packages/reporter/src/**/*.ts': { lines: 85 },
       },
     },
   },

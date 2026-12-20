@@ -5,6 +5,7 @@
     "module": "NodeNext",
     "moduleResolution": "NodeNext",
     "rootDir": ".",
+    "paths": { "@janus/core": ["./packages/core/src/index.ts"] },
     "types": ["node"],
     "strict": true,
     "noUncheckedIndexedAccess": true,
