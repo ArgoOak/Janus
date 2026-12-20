@@ -17,16 +17,27 @@ npm run check
 
 The checks run ESLint, Prettier, TypeScript, Vitest with coverage, and the workspace build. Run `npm test` to repeat just the tests. No GitHub credentials are required.
 
+## Choose a preset
+
+| Template                         | Enabled checks                        | Commit message mode |
+| -------------------------------- | ------------------------------------- | ------------------- |
+| [Minimal](configs/minimal.yml)   | Branch names and pull request sources | Off                 |
+| [Standard](configs/standard.yml) | All eight groups                      | Relaxed             |
+| [Strict](configs/strict.yml)     | All eight groups                      | Strict              |
+
+Copy one template to `.github/janus.yml` in the target repository. If the file already exists, edit its `preset` field and review any explicit overrides. Preset names are case-sensitive. Omitting the field selects Standard. The templates configure Janus locally. They do not install a workflow or change GitHub rulesets.
+
 ## Validate and resolve configuration
 
 After building, run this example in a Node.js ES module at the workspace root.
 
 ```js
+import { readFileSync } from 'node:fs';
 import { parseConfigYaml, resolveConfig } from '@janus/config';
 
-const file = parseConfigYaml('version: 1\nbranches: { production: stable }\n');
+const file = parseConfigYaml(readFileSync('configs/strict.yml', 'utf8'));
 const config = resolveConfig(file, { locale: 'en' });
-console.log(config.branches.production, config.branches.integration); // stable develop
+console.log(config.preset, config.messages.commitMode); // Strict Strict
 ```
 
 Invalid input throws a `JanusError`. Keep the check blocked and report its code. For repository checks, use `loadTargetConfig(event, read)` with a trusted reader pinned to the target commit. Only a confirmed missing file returns `undefined`. Pass that result to `resolveConfig` to select Standard defaults. Callers can only override the report locale. Repository settings override preset fields and replace entire lists.

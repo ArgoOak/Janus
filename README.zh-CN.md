@@ -17,16 +17,27 @@ npm run check
 
 依次检查代码、格式和类型，运行测试、统计覆盖率并构建工作区。只需重复测试时使用 `npm test`。本地检查无需 GitHub 凭据。
 
+## 选择预设
+
+| 模板                             | 启用的检查         | 提交信息检查模式 |
+| -------------------------------- | ------------------ | ---------------- |
+| [Minimal](configs/minimal.yml)   | 分支名称与 PR 来源 | 关闭             |
+| [Standard](configs/standard.yml) | 全部八组           | Relaxed          |
+| [Strict](configs/strict.yml)     | 全部八组           | Strict           |
+
+选择一份模板，复制到目标仓库的 `.github/janus.yml`。已有配置时，修改 `preset` 并核对显式覆盖项。预设名称区分大小写，省略时使用 Standard。当前可在本地验证[各组配置](docs/architecture/configuration.md#三种预设)，复制模板不会安装工作流或修改 GitHub Rulesets。
+
 ## 校验并合并配置
 
 构建完成后，在工作区根目录用 Node.js 的 ES 模块运行以下示例。
 
 ```js
+import { readFileSync } from 'node:fs';
 import { parseConfigYaml, resolveConfig } from '@janus/config';
 
-const file = parseConfigYaml('version: 1\nbranches: { production: stable }\n');
+const file = parseConfigYaml(readFileSync('configs/strict.yml', 'utf8'));
 const config = resolveConfig(file, { locale: 'zh-CN' });
-console.log(config.branches.production, config.branches.integration); // stable develop
+console.log(config.preset, config.messages.commitMode); // Strict Strict
 ```
 
 无效输入会抛出 `JanusError`，应保持阻断并显示错误编号。仓库检查使用 `loadTargetConfig(event, read)`，由[可信读取器](docs/architecture/configuration.md#目标配置读取与-yaml-校验)按目标提交读取配置。只有确认文件不存在时才返回 `undefined`，将其传给 `resolveConfig` 即可使用 Standard 默认值。调用方只能覆盖报告语言。仓库配置按字段覆盖预设，列表整体替换。

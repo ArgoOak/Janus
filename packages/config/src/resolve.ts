@@ -53,9 +53,13 @@ const defaults: ResolvedConfig = {
   },
 };
 
-const profiles: Record<Preset, Pick<ConfigFile, 'checks' | 'messages'>> = {
+// New check groups require an explicit decision for the minimal policy.
+const profiles: Record<Preset, Pick<ResolvedConfig, 'checks' | 'messages'>> = {
   Minimal: {
+    messages: defaults.messages,
     checks: {
+      branchName: true,
+      pullRequestSource: true,
       pullRequestTitle: false,
       commitMessage: false,
       version: false,
@@ -64,8 +68,8 @@ const profiles: Record<Preset, Pick<ConfigFile, 'checks' | 'messages'>> = {
       release: false,
     },
   },
-  Standard: {},
-  Strict: { messages: { commitMode: 'Strict' } },
+  Standard: { checks: defaults.checks, messages: defaults.messages },
+  Strict: { checks: defaults.checks, messages: { ...defaults.messages, commitMode: 'Strict' } },
 };
 
 // JSON Schema cannot distinguish an absent optional field from an own undefined value.
@@ -112,7 +116,7 @@ export function resolveConfig(
   const preset = file.preset ?? defaults.preset;
   const profile = profiles[preset];
   const branches = { ...defaults.branches, ...file.branches };
-  const messages = { ...defaults.messages, ...profile.messages, ...file.messages };
+  const messages = { ...profile.messages, ...file.messages };
   const sensitivePaths = file.files?.sensitivePaths ?? defaults.files.sensitivePaths;
 
   return Object.freeze({
@@ -123,6 +127,6 @@ export function resolveConfig(
     messages: Object.freeze({ ...messages, types: Object.freeze([...messages.types]) }),
     files: Object.freeze({ sensitivePaths: Object.freeze([...sensitivePaths]) }),
     tags: Object.freeze({ ...defaults.tags, ...file.tags }),
-    checks: Object.freeze({ ...defaults.checks, ...profile.checks, ...file.checks }),
+    checks: Object.freeze({ ...profile.checks, ...file.checks }),
   });
 }

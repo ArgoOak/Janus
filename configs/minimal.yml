@@ -1,0 +1,3 @@
+# Check branch names and pull request sources only.
+version: 1
+preset: Minimal

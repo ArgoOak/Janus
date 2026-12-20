@@ -69,14 +69,23 @@ const file = await loadTargetConfig(event, read);
 const effective = resolveConfig(file, { locale: 'zh-CN' });
 ```
 
-下表说明预设对默认值的影响。检查组开关由后续规则执行入口使用。
+## 三种预设
 
-| 预设     | 用途                                                           |
-| -------- | -------------------------------------------------------------- |
-| Minimal  | 分支名称和 PR 来源                                             |
-| Standard | 默认预设，增加标题、文件、版本及发布检查，提交信息使用 Relaxed |
-| Strict   | 提交检查模式设为 Strict，发布条件由发布规则实现                |
+将 [Minimal](../../configs/minimal.yml)、[Standard](../../configs/standard.yml) 或 [Strict](../../configs/strict.yml) 中的一份作为目标仓库的 `.github/janus.yml`。文件只声明 `version` 和 `preset`，按所用 Janus 版本解析预设。切换已有配置时修改 `preset` 并核对仓库覆盖项，避免覆盖项改变预期效果。
 
-J02-T005 将提供可复用的预设文件和完整的对照测试。跨字段冲突校验由 J02-T006 实现。不要将完整配置写入日志，项目路径可能涉及隐私。
+| 检查组       | Minimal | Standard（默认） | Strict     |
+| ------------ | ------- | ---------------- | ---------- |
+| A01 分支名称 | 开      | 开               | 开         |
+| A02 PR 来源  | 开      | 开               | 开         |
+| A03 PR 标题  | 关      | 开               | 开         |
+| A04 提交信息 | 关      | 开，Relaxed      | 开，Strict |
+| A05 版本     | 关      | 开               | 开         |
+| A06 标签     | 关      | 开               | 开         |
+| A07 文件     | 关      | 开               | 开         |
+| A08 发布     | 关      | 开               | 开         |
+
+Minimal 保留 `Relaxed` 作为提交模式，只有显式启用 `checks.commitMessage` 时才使用。Standard 与 Strict 当前仅在提交检查模式上不同。J02 负责解析配置，具体检查由后续规则模块执行。复制模板不会创建 GitHub Rulesets 或启用工作流。
+
+跨字段冲突校验由 J02-T006 实现。不要将完整配置写入日志，项目路径可能涉及隐私。
 
 生成规则文件时以一份策略定义为准，区分个人与组织的权限主体。核对规则与已配置的分支名称、检查名称及来源，发现冲突时停止。
