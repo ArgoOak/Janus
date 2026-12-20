@@ -1,0 +1,31 @@
+name: Janus PR checks
+
+on:
+  pull_request:
+    branches: [master, develop]
+    types: [opened, synchronize, reopened, edited, ready_for_review]
+
+permissions:
+  contents: read
+  pull-requests: read
+
+jobs:
+  governance:
+    name: janus-governance
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - id: branch
+        uses: ArgoOak/Janus/actions/branch-name@76d97242a0dae7d4ef687386f321d4e8150bcb2a
+      - id: source
+        uses: ArgoOak/Janus/actions/pull-request-source@76d97242a0dae7d4ef687386f321d4e8150bcb2a
+      - name: Require both branch checks
+        shell: node {0}
+        env:
+          BRANCH: ${{ steps.branch.outputs.can_proceed }}
+          SOURCE: ${{ steps.source.outputs.can_proceed }}
+        run: |
+          if (process.env.BRANCH !== 'true' || process.env.SOURCE !== 'true') {
+            console.error('Both branch checks must explicitly allow this pull request.');
+            process.exit(1);
+          }

@@ -1,0 +1,18 @@
+name: Janus A03 - Pull request title
+description: Check the pull request title format and length.
+inputs:
+  token:
+    description: Read-only GitHub token for the calling repository.
+    required: false
+    default: ${{ github.token }}
+  locale:
+    description: Optional report language (en or zh-CN). Defaults to the trusted configuration.
+    required: false
+outputs:
+  status:
+    description: Aggregate result (passed, warning, failed or skipped).
+  can_proceed:
+    description: True only for a passing or warning result.
+runs:
+  using: node24
+  main: dist/index.cjs

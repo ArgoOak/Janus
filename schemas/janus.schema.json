@@ -1,0 +1,134 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "title": "Janus repository configuration v1",
+  "type": "object",
+  "description": "Partial settings from the trusted target revision of .github/janus.yml.",
+  "additionalProperties": false,
+  "properties": {
+    "version": {
+      "type": "integer",
+      "const": 1,
+      "description": "Configuration format version, independent of the Janus release."
+    },
+    "preset": {
+      "type": "string",
+      "enum": ["Minimal", "Standard", "Strict"]
+    },
+    "locale": {
+      "type": "string",
+      "enum": ["en", "zh-CN"]
+    },
+    "branches": {
+      "type": "object",
+      "description": "Long-lived branch names, task prefixes and branch name length limit.",
+      "additionalProperties": false,
+      "properties": {
+        "production": {
+          "$ref": "#/$defs/nonBlank"
+        },
+        "integration": {
+          "$ref": "#/$defs/nonBlank"
+        },
+        "taskTypes": {
+          "$ref": "#/$defs/types"
+        },
+        "maxLength": {
+          "$ref": "#/$defs/length"
+        }
+      }
+    },
+    "messages": {
+      "type": "object",
+      "description": "Conventional commit types, PR title length limit and commit review mode.",
+      "additionalProperties": false,
+      "properties": {
+        "types": {
+          "$ref": "#/$defs/types"
+        },
+        "titleMaxLength": {
+          "$ref": "#/$defs/length"
+        },
+        "commitMode": {
+          "type": "string",
+          "enum": ["Relaxed", "Strict"]
+        }
+      }
+    },
+    "files": {
+      "type": "object",
+      "description": "Repository file checks.",
+      "additionalProperties": false,
+      "properties": {
+        "sensitivePaths": {
+          "type": "array",
+          "uniqueItems": true,
+          "items": {
+            "$ref": "#/$defs/nonBlank"
+          },
+          "description": "Repository-relative paths. An empty list defines no project-specific paths."
+        }
+      }
+    },
+    "tags": {
+      "type": "object",
+      "description": "Version tag naming.",
+      "additionalProperties": false,
+      "properties": {
+        "prefix": {
+          "$ref": "#/$defs/nonBlank"
+        }
+      }
+    },
+    "checks": {
+      "type": "object",
+      "description": "Overrides for the selected preset, grouped by check.",
+      "additionalProperties": false,
+      "properties": {
+        "branchName": {
+          "type": "boolean"
+        },
+        "pullRequestSource": {
+          "type": "boolean"
+        },
+        "pullRequestTitle": {
+          "type": "boolean"
+        },
+        "commitMessage": {
+          "type": "boolean"
+        },
+        "version": {
+          "type": "boolean"
+        },
+        "tag": {
+          "type": "boolean"
+        },
+        "files": {
+          "type": "boolean"
+        },
+        "release": {
+          "type": "boolean"
+        }
+      }
+    }
+  },
+  "required": ["version"],
+  "$defs": {
+    "nonBlank": {
+      "type": "string",
+      "pattern": "\\S"
+    },
+    "length": {
+      "type": "integer",
+      "minimum": 1,
+      "maximum": 9007199254740991
+    },
+    "types": {
+      "type": "array",
+      "minItems": 1,
+      "uniqueItems": true,
+      "items": {
+        "$ref": "#/$defs/nonBlank"
+      }
+    }
+  }
+}

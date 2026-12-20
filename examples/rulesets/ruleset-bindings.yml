@@ -1,0 +1,25 @@
+# Synthetic data for the offline example only. Replace every login and ID before deployment.
+personal:
+  scope: personal
+  owner: example-owner
+  owners:
+    - login: example-owner
+      id: 101
+  roles:
+    merge: example-owner
+    release: example-owner
+    tag: example-owner
+  actionsAppId: 901
+organization:
+  scope: organization
+  owner: example-org
+  owners:
+    - login: example-maintainer
+      id: 201
+    - login: example-publisher
+      id: 202
+  roles:
+    merge: example-maintainer
+    release: example-publisher
+    tag: example-publisher
+  actionsAppId: 902

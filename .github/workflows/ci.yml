@@ -16,7 +16,83 @@ concurrency:
   cancel-in-progress: true
 
 jobs:
+  policy:
+    name: janus-branch-policy-${{ github.base_ref || 'non-pr' }}
+    if: github.event_name == 'pull_request'
+    runs-on: ubuntu-latest
+    timeout-minutes: 2
+    permissions: {}
+    steps:
+      - name: Validate PR source before running candidate code
+        shell: node {0}
+        env:
+          BASE: ${{ github.base_ref }}
+          HEAD: ${{ github.head_ref }}
+          BASE_ID: ${{ github.event.pull_request.base.repo.id }}
+          HEAD_ID: ${{ github.event.pull_request.head.repo.id }}
+        run: |
+          const { BASE: base, HEAD: head, BASE_ID: baseId, HEAD_ID: headId } = process.env;
+          function reject(message) {
+            console.error('::error::' + message);
+            process.exit(1);
+          }
+          if (![headId, baseId].every(id => /^[1-9][0-9]*$/.test(id ?? ''))) {
+            reject('A02 Missing repository identity. Check that the source repository still exists.');
+          }
+          if (!head || head.length > 100) {
+            reject('A01 Use a nonempty branch name of at most 100 characters.');
+          }
+
+          const sameRepo = baseId === headId;
+          console.log('Checking ' + JSON.stringify({ head, base, sameRepo }));
+          const task = /^(feature|fix|refactor|docs|test|perf|build|ci|chore)\/[a-z0-9]+(-[a-z0-9]+)*$/;
+          const version = /^(release|hotfix)\/(0|[1-9][0-9]*)\.(0|[1-9][0-9]*)\.(0|[1-9][0-9]*)$/;
+          const release = sameRepo && version.test(head);
+          if (base === 'master') {
+            if (!release) {
+              reject('A02 master accepts only same-repository release/X.Y.Z or hotfix/X.Y.Z. Target develop for task branches.');
+            }
+          } else if (base === 'develop') {
+            if (!task.test(head) && !release && !(sameRepo && head === 'master')) {
+              reject('A02 Use a task branch such as fix/task-name for develop. Only upstream master and valid upstream release/hotfix branches may sync back.');
+            }
+          } else {
+            reject('A02 Target master or develop.');
+          }
+          console.log('PR source accepted for ' + base + '.');
+
+  review:
+    needs: policy
+    if: github.event_name == 'pull_request' && needs.policy.result == 'success'
+    permissions:
+      contents: read
+      pull-requests: read
+    uses: ArgoOak/Janus/.github/workflows/janus-pr.yml@852643bc81fd800ba6854e9b0a4cf3f41bb5d2ea
+
+  governance:
+    name: ${{ github.event_name == 'pull_request' && 'janus-governance' || 'janus-non-pr' }}
+    if: always() && github.event_name == 'pull_request'
+    needs: [policy, review]
+    permissions: {}
+    runs-on: ubuntu-latest
+    timeout-minutes: 2
+    steps:
+      - name: Verify the source and full governance result
+        shell: node {0}
+        env:
+          POLICY: ${{ needs.policy.result }}
+          REVIEW: ${{ needs.review.result }}
+          APPROVED: ${{ needs.review.outputs.can_proceed }}
+        run: |
+          const { POLICY, REVIEW, APPROVED } = process.env;
+          if (POLICY !== 'success' || REVIEW !== 'success' || APPROVED !== 'true') {
+            console.error('::error::PR governance did not pass. Inspect the source check and Janus PR results.');
+            process.exit(1);
+          }
+
   checks:
+    needs: governance
+    if: ${{ !cancelled() && (github.event_name != 'pull_request' || needs.governance.result == 'success') }}
     name: ${{ matrix.task }}
     runs-on: ubuntu-latest
     timeout-minutes: 10
@@ -28,28 +104,68 @@ jobs:
       - uses: actions/checkout@de0fac2e4500dabe0009e67214ff5f5447ce83dd # v6.0.2
         with:
           persist-credentials: false
+          fetch-depth: ${{ matrix.task == 'build' && '0' || '1' }}
+      - name: Lint workflow syntax
+        if: matrix.task == 'build'
+        shell: bash
+        run: |
+          archive="$RUNNER_TEMP/actionlint.tar.gz"
+          curl --fail --silent --show-error --location --proto '=https' --retry 2 --max-time 60 \
+            https://github.com/rhysd/actionlint/releases/download/v1.7.12/actionlint_1.7.12_linux_amd64.tar.gz -o "$archive"
+          echo "8aca8db96f1b94770f1b0d72b6dddcb1ebb8123cb3712530b08cc387b349a3d8  $archive" | sha256sum --check
+          tar -xzf "$archive" -C "$RUNNER_TEMP" actionlint
+          "$RUNNER_TEMP/actionlint" -shellcheck= -pyflakes=
       - uses: actions/setup-node@6044e13b5dc448c55e2357c09f80417699197238 # v6.2.0
         with:
           node-version: '24.22.3'
           package-manager-cache: false
       - name: Install locked dependencies
         run: npm ci --ignore-scripts --no-fund --no-audit
+      - name: Verify workflow pins and bundled Actions before rebuilding
+        if: matrix.task == 'build'
+        run: npm run check:actions
+      - name: Verify generated rulesets without rewriting them
+        if: matrix.task == 'build'
+        run: npm run check:rulesets
       - name: Run check
         run: npm run "${{ matrix.task }}"
       - name: Verify package exports
         if: matrix.task == 'build'
-        run: node --input-type=module -e "import { JANUS_VERSION } from '@janus/core'; console.log(JANUS_VERSION)"
+        run: |
+          node --input-type=module <<'NODE'
+          import assert from 'node:assert/strict';
+          import { JANUS_VERSION } from '@janus/core';
+          import { renderReports } from '@janus/reporter';
+          const report = renderReports([{ id: 'JANUS-PR-001', status: 'passed' }]);
+          assert.equal(report.summary.canProceed, true);
+          assert.match(report.markdown, /JANUS-PR-001/);
+          console.log(JANUS_VERSION);
+          NODE
 
   quality:
     name: janus-quality
     if: always()
-    needs: checks
+    needs: [policy, governance, checks]
+    permissions: {}
     runs-on: ubuntu-latest
     timeout-minutes: 2
     steps:
       - name: Require all checks to pass
+        shell: node {0}
         env:
+          EVENT: ${{ github.event_name }}
+          POLICY: ${{ needs.policy.result }}
+          GOVERNANCE: ${{ needs.governance.result }}
           RESULT: ${{ needs.checks.result }}
         run: |
-          echo "Check result: $RESULT"
-          test "$RESULT" = success
+          const { EVENT, POLICY, GOVERNANCE, RESULT } = process.env;
+          console.log('Policy: ' + POLICY + ', governance: ' + GOVERNANCE + ', checks: ' + RESULT);
+          if (EVENT === 'pull_request' && POLICY !== 'success') {
+            console.error('::error::PR source validation did not pass. See the branch policy job.');
+            process.exit(1);
+          }
+          if (EVENT === 'pull_request' && GOVERNANCE !== 'success') {
+            console.error('::error::PR governance did not pass. See janus-governance.');
+            process.exit(1);
+          }
+          if (RESULT !== 'success') process.exit(1);

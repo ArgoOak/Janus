@@ -1,6 +1,6 @@
 {
   "name": "janus",
-  "version": "0.0.0",
+  "version": "0.1.0",
   "private": true,
   "description": "Reusable GitHub branch and tag governance for projects and organizations",
   "license": "MIT",
@@ -14,6 +14,7 @@
   },
   "packageManager": "npm@12.2.3",
   "workspaces": [
+    "packages/core",
     "packages/*"
   ],
   "scripts": {
@@ -22,17 +23,25 @@
     "format:check": "prettier --check .",
     "typecheck": "tsc -p tsconfig.json --noEmit",
     "test": "vitest run --coverage",
-    "build": "npm run build --workspaces",
-    "check": "npm run lint && npm run format:check && npm run typecheck && npm test && npm run build"
+    "build": "npm run build --workspaces && npm run build:actions",
+    "build:actions": "node scripts/build-actions.mjs",
+    "build:ruleset-deps": "npm run build --workspace @janus/core --workspace @janus/config",
+    "generate:rulesets": "npm run build:ruleset-deps && node scripts/generate-rulesets.ts",
+    "check:rulesets": "npm run build:ruleset-deps && node scripts/check-rulesets.ts",
+    "check:actions": "node scripts/build-actions.mjs --check && node scripts/check-workflows.ts",
+    "check": "npm run lint && npm run format:check && npm run typecheck && npm run check:actions && npm run check:rulesets && npm test && npm run build"
   },
   "devDependencies": {
     "@eslint/js": "10.0.1",
     "@types/node": "^24.0.0",
     "@vitest/coverage-v8": "5.1.2",
+    "ajv": "8.20.0",
+    "esbuild": "0.28.2",
     "eslint": "10.17.0",
     "prettier": "3.10.3",
     "typescript": "~6.0.0",
     "typescript-eslint": "8.76.0",
-    "vitest": "5.1.2"
+    "vitest": "5.1.2",
+    "yaml": "2.9.1"
   }
 }
