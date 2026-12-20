@@ -45,6 +45,21 @@
 
 例如外部 Fork 的 `release/1.0.0` 指向上游 `master` 时，即使名称合法也应拒绝。提示贡献者在 Fork 中创建普通任务分支并向上游 `develop` 提交。
 
+## A01 分支名称检查
+
+`@janus/rules` 导出 `branchNameRule`（`JANUS-BRANCH-001`）。对 `branch` 和 `pull_request` 事件检查 `source.name`。先检查全名长度，再按下表匹配。长度按 JavaScript 字符串的 `length` 计算，与配置校验一致。默认上限 100，包含类型和斜杠。
+
+| 分类         | 格式                                                                                  |
+| ------------ | ------------------------------------------------------------------------------------- |
+| 长期分支     | 精确匹配 `branches.production` 或 `branches.integration`，默认 `master`、`develop`。  |
+| 普通任务     | `类型/任务名`，类型来自 `branches.taskTypes`。仓库自定义列表整体替换默认值。          |
+| 实验         | `spike/任务名`，与普通任务分开识别。                                                  |
+| 发布和热修复 | `release/X.Y.Z` 或 `hotfix/X.Y.Z`，每段为零或无前导零的正整数。预发布后缀只用于标签。 |
+
+任务名由小写 ASCII 字母和数字组成，可用单个连字符分隔非空片段，不允许额外的用户名层。版本分支的格式属于名称检查，关闭 A05 不影响此约束。
+
+超长和格式错误分别报告 `branchName.tooLong` 和 `branchName.invalid`，双语提示不回显来源名称。关闭 `checks.branchName` 后，显式执行该规则返回 `skipped`（`branchName.disabled`）。只运行此规则且跳过时，汇总仍阻断。名称通过仅表示格式正确，PR 的来源、仓库身份与目标由 A02 单独判定。
+
 ## 结果聚合
 
 将一次 `executeRules` 返回的完整列表交给 `aggregateResults`。返回的只读 `ResultSummary` 包含总数 `total`、四种状态的计数 `counts`、整体状态 `status` 和放行标志 `canProceed`。汇总与规则排列顺序无关，按下表从上往下取首个符合条件的结论。

@@ -4,7 +4,7 @@
 
 Janus 用于在多个 GitHub 仓库之间复用分支和标签保护策略。计划提供可导入的 Ruleset JSON、独立 Action 和可复用工作流。Janus 自身也将使用同一套规则。
 
-**J02 · 配置系统。** `@janus/config` 已定义[配置类型](docs/architecture/configuration.md)。[v1 JSON Schema](schemas/janus.schema.json) 描述仓库配置文件的结构。使用 `parseConfigYaml(text)` 校验不超过 64 KiB 的单份 YAML 1.2 文档，返回文件中指定的配置。使用 `resolveConfig` 应用默认值和预设。GitHub 读取尚未接入。内部包 `@janus/core` 负责执行规则和汇总结果，`@janus/reporter` 将同一批结果渲染为控制台文本和 Markdown 报告。工作流复用和规则文件分别计划在 J06、J07 提供，暂时没有可供其他仓库安装的版本。
+**J03 · 分支治理。** 使用 `@janus/rules` 在本地检查分支名。 `@janus/config` 已定义[配置类型](docs/architecture/configuration.md)。[v1 JSON Schema](schemas/janus.schema.json) 描述仓库配置文件的结构。使用 `parseConfigYaml(text)` 校验不超过 64 KiB 的单份 YAML 1.2 文档，返回文件中指定的配置。使用 `resolveConfig` 应用默认值和预设。GitHub 读取尚未接入。内部包 `@janus/core` 负责执行规则和汇总结果，`@janus/reporter` 将同一批结果渲染为控制台文本和 Markdown 报告。工作流复用和规则文件分别计划在 J06、J07 提供，暂时没有可供其他仓库安装的版本。
 
 ## 在本机验证
 
@@ -46,14 +46,23 @@ console.log(config.preset, config.messages.commitMode); // Strict Strict
 
 无效输入会抛出 `JanusError`，应保持阻断并显示错误编号。仓库检查使用 `loadTargetConfig(event, read)`，由[可信读取器](docs/architecture/configuration.md#目标配置读取与-yaml-校验)按目标提交读取配置。只有确认文件不存在时才返回 `undefined`，将其传给 `resolveConfig` 即可使用 Standard 默认值。调用方只能覆盖报告语言。仓库配置按字段覆盖预设，列表整体替换。
 
-## 预览报告
+## 检查分支名并预览报告
 
-构建完成后，在工作区根目录使用 Node.js 的 ES 模块运行以下示例。
+构建后在仓库根目录用 Node.js ES 模块运行下例。把 `fix/task-name` 改为 `fix/owner/task` 可验证多余层级会被拒绝。A01 只校验来源分支的名称和长度，合并权限另行判定。
 
 ```js
+import { resolveConfig } from '@janus/config';
+import { executeRules, RuleRegistry } from '@janus/core';
 import { renderReports } from '@janus/reporter';
+import { branchNameRule } from '@janus/rules';
 
-const report = renderReports([{ id: 'JANUS-PR-001', status: 'passed' }], 'zh-CN');
+const repository = { id: '101', fullName: 'example/project' };
+const target = { repository, name: 'develop', sha: 'a'.repeat(40) };
+const source = { repository, name: 'fix/task-name', sha: 'b'.repeat(40) };
+const event = { kind: 'branch', target, source };
+const config = resolveConfig(undefined, { locale: 'zh-CN' });
+const results = executeRules(new RuleRegistry([branchNameRule]), { event, config });
+const report = renderReports(results, config.locale);
 process.stdout.write(report.consoleText);
 ```
 

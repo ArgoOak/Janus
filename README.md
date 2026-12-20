@@ -4,7 +4,7 @@
 
 Janus is a toolkit for sharing GitHub branch and tag policies across repositories. Its first release will pair importable rulesets with reusable Actions. Janus will use the same policies it publishes.
 
-**J02 · Configuration.** The internal `@janus/config` package defines configuration types. The [v1 JSON Schema](schemas/janus.schema.json) describes the repository file. Use `parseConfigYaml(text)` to validate a single YAML 1.2 document up to 64 KiB. It returns the settings supplied in the file. Use `resolveConfig` to apply defaults and the selected preset. GitHub access is still pending. `@janus/core` runs and aggregates rules. `@janus/reporter` renders console and Markdown reports from the same results. Ruleset JSON and callable governance workflows are planned for J06–J07. There is no published Action to install yet.
+**J03 · Branch governance.** Use `@janus/rules` to check branch names locally. The internal `@janus/config` package defines configuration types. The [v1 JSON Schema](schemas/janus.schema.json) describes the repository file. Use `parseConfigYaml(text)` to validate a single YAML 1.2 document up to 64 KiB. It returns the settings supplied in the file. Use `resolveConfig` to apply defaults and the selected preset. GitHub access is still pending. `@janus/core` runs and aggregates rules. `@janus/reporter` renders console and Markdown reports from the same results. Ruleset JSON and callable governance workflows are planned for J06–J07. There is no published Action to install yet.
 
 ## Run locally
 
@@ -46,14 +46,23 @@ Always call `resolveConfig` after parsing. It checks the combined settings. For 
 
 Invalid input throws a `JanusError`. Keep the check blocked and report its code. For repository checks, use `loadTargetConfig(event, read)` with a trusted reader pinned to the target commit. Only a confirmed missing file returns `undefined`. Pass that result to `resolveConfig` to select Standard defaults. Callers can only override the report locale. Repository settings override preset fields and replace entire lists.
 
-## Preview a report
+## Check a branch name and preview the report
 
-After building, run this example in a Node.js ES module from the workspace root.
+After building, run this ES module at the repository root. Change `fix/task-name` to `fix/owner/task` to see an extra path segment rejected. A01 checks the source name and length only. Merge eligibility requires a separate check.
 
 ```js
+import { resolveConfig } from '@janus/config';
+import { executeRules, RuleRegistry } from '@janus/core';
 import { renderReports } from '@janus/reporter';
+import { branchNameRule } from '@janus/rules';
 
-const report = renderReports([{ id: 'JANUS-PR-001', status: 'passed' }]);
+const repository = { id: '101', fullName: 'example/project' };
+const target = { repository, name: 'develop', sha: 'a'.repeat(40) };
+const source = { repository, name: 'fix/task-name', sha: 'b'.repeat(40) };
+const event = { kind: 'branch', target, source };
+const config = resolveConfig(undefined);
+const results = executeRules(new RuleRegistry([branchNameRule]), { event, config });
+const report = renderReports(results, config.locale);
 process.stdout.write(report.consoleText);
 ```
 

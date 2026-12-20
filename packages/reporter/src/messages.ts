@@ -166,6 +166,9 @@ interface Messages {
   readonly passed: string;
   readonly warning: string;
   readonly failed: string;
+  readonly branchNameDisabled: string;
+  readonly branchNameInvalid: string;
+  readonly branchNameTooLong: string;
   readonly eventSkipped: string;
   readonly ruleSkipped: string;
 }
@@ -186,6 +189,11 @@ export const messages: Record<ReportLocale, Messages> = {
     passed: 'Passed',
     warning: 'Review this rule before proceeding.',
     failed: 'Resolve the policy violation and retry.',
+    branchNameDisabled: 'Branch name checks are disabled in the target configuration.',
+    branchNameInvalid:
+      'Use a configured long-lived branch, type/task-name (allowed type or spike, lowercase ASCII letters, digits and single internal hyphens), or release/X.Y.Z or hotfix/X.Y.Z without leading zeros.',
+    branchNameTooLong:
+      'Shorten the full branch name, including its prefix and slash, to fit branches.maxLength.',
     eventSkipped: 'This rule does not apply to the event.',
     ruleSkipped: 'The rule reported that it does not apply.',
   },
@@ -204,6 +212,10 @@ export const messages: Record<ReportLocale, Messages> = {
     passed: '检查通过。',
     warning: '请在继续前复核这条规则。',
     failed: '请修正违反规则的内容后重试。',
+    branchNameDisabled: '目标配置已关闭分支名称检查。',
+    branchNameInvalid:
+      '请使用已配置的长期分支名，或用允许的类型或 spike 加斜杠和任务名。任务名只用小写英文字母、数字和单个内连字符。release/X.Y.Z 和 hotfix/X.Y.Z 的版本段不能有前导零。',
+    branchNameTooLong: '请缩短分支全名，类型和斜杠也计入 branches.maxLength。',
     eventSkipped: '这条规则不适用于当前事件。',
     ruleSkipped: '规则判定当前情况不适用。',
   },

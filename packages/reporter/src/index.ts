@@ -29,6 +29,15 @@ function detail(result: RuleResult, locale: ReportLocale): string {
     }
     return formatDiagnostic(result.error.code, locale);
   }
+  if (result.id === 'JANUS-BRANCH-001') {
+    if (result.status === 'skipped' && result.reason === 'branchName.disabled') {
+      return text.branchNameDisabled;
+    }
+    if (result.status === 'failed') {
+      if (result.reason === 'branchName.invalid') return text.branchNameInvalid;
+      if (result.reason === 'branchName.tooLong') return text.branchNameTooLong;
+    }
+  }
   if (result.status === 'skipped') {
     return result.reason === 'executor.eventNotApplicable' ? text.eventSkipped : text.ruleSkipped;
   }
