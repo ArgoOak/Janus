@@ -60,6 +60,21 @@
 
 超长和格式错误分别报告 `branchName.tooLong` 和 `branchName.invalid`，双语提示不回显来源名称。关闭 `checks.branchName` 后，显式执行该规则返回 `skipped`（`branchName.disabled`）。只运行此规则且跳过时，汇总仍阻断。名称通过仅表示格式正确，PR 的来源、仓库身份与目标由 A02 单独判定。
 
+## A02 合并来源与目标矩阵
+
+`@janus/rules` 导出 `pullRequestSourceRule`（`JANUS-BRANCH-002`），只检查 `pull_request` 事件。目标必须精确匹配可信配置的 `branches.production` 或 `branches.integration`。下表使用默认名称。
+
+| 来源分支                     | 同仓库 → master | 同仓库 → develop | Fork → master | Fork → develop |
+| ---------------------------- | --------------- | ---------------- | ------------- | -------------- |
+| 普通任务                     | 拒绝            | 允许             | 拒绝          | 允许           |
+| release/X.Y.Z、hotfix/X.Y.Z  | 允许            | 允许             | 拒绝          | 拒绝           |
+| master                       | 拒绝            | 允许             | 拒绝          | 拒绝           |
+| develop、spike、未识别的名称 | 拒绝            | 拒绝             | 拒绝          | 拒绝           |
+
+`getPullRequestOrigin` 比较两个仓库的 ID。ID 缺失或无效时返回失败，报告给出修复提示。不能用仓库显示名、分支名或 SHA 推断同仓库身份。目标不在两个长期分支中时一律拒绝。
+
+A02 与 A01 共用来源分类。即使关闭 A01，版本号格式错误或额外嵌套的分支也不属于允许的来源。全名长度由 A01 检查。关闭 `checks.pullRequestSource` 时 A02 跳过，单独通过 A01 只表示名称合规。这些检查不验证分支的创建起点，也不授予 GitHub 合并权限。
+
 ## 结果聚合
 
 将一次 `executeRules` 返回的完整列表交给 `aggregateResults`。返回的只读 `ResultSummary` 包含总数 `total`、四种状态的计数 `counts`、整体状态 `status` 和放行标志 `canProceed`。汇总与规则排列顺序无关，按下表从上往下取首个符合条件的结论。

@@ -35,4 +35,6 @@ PR 先运行目标分支对应的 `janus-branch-policy-master` 或 `janus-branch
 
 用 `npx --no-install vitest run packages/rules/tests/branch-name.test.ts` 验证 [A01 分支名称检查](../architecture/rule-engine.md#a01-分支名称检查)。对照默认值与仓库配置，分别检查分支全名刚好达到和超过上限的结果。构建后可运行 [README 示例](../../README.zh-CN.md#检查分支名并预览报告)验证 ESM 导出与报告。
 
+用 `npx --no-install vitest run packages/rules/tests/pull-request-source.test.ts` 验证 [A02 合并来源与目标矩阵](../architecture/rule-engine.md#a02-合并来源与目标矩阵)。默认配置下对 15 种来源逐一核对两个目标和两种仓库身份，再验证自定义分支名、检查开关以及身份无效时的阻断提示。
+
 根目录类型检查和 Vitest 将 `@janus/config`、`@janus/core`、`@janus/rules` 和 `@janus/reporter` 解析到源码，独立 CI 任务可在没有 `dist` 的工作区运行。各依赖包构建时清空源码映射，通过已构建的声明检查依赖。首次构建在根目录运行 `npm run build`，核心包先于配置包和报告包构建，规则包还需要配置包的声明。

@@ -169,6 +169,11 @@ interface Messages {
   readonly branchNameDisabled: string;
   readonly branchNameInvalid: string;
   readonly branchNameTooLong: string;
+  readonly sourceDisabled: string;
+  readonly sourceTarget: string;
+  readonly sourceFork: string;
+  readonly sourceProduction: string;
+  readonly sourceIntegration: string;
   readonly eventSkipped: string;
   readonly ruleSkipped: string;
 }
@@ -194,6 +199,14 @@ export const messages: Record<ReportLocale, Messages> = {
       'Use a configured long-lived branch, type/task-name (allowed type or spike, lowercase ASCII letters, digits and single internal hyphens), or release/X.Y.Z or hotfix/X.Y.Z without leading zeros.',
     branchNameTooLong:
       'Shorten the full branch name, including its prefix and slash, to fit branches.maxLength.',
+    sourceDisabled: 'Pull request source checks are disabled in the target configuration.',
+    sourceTarget: 'Target the configured production or integration branch.',
+    sourceFork:
+      'From a fork, use an allowed task branch and target the upstream integration branch.',
+    sourceProduction:
+      'Only release/X.Y.Z or hotfix/X.Y.Z from the same repository may target production.',
+    sourceIntegration:
+      'Use a task branch for integration. Only the upstream production, release and hotfix branches may sync back.',
     eventSkipped: 'This rule does not apply to the event.',
     ruleSkipped: 'The rule reported that it does not apply.',
   },
@@ -216,6 +229,12 @@ export const messages: Record<ReportLocale, Messages> = {
     branchNameInvalid:
       '请使用已配置的长期分支名，或用允许的类型或 spike 加斜杠和任务名。任务名只用小写英文字母、数字和单个内连字符。release/X.Y.Z 和 hotfix/X.Y.Z 的版本段不能有前导零。',
     branchNameTooLong: '请缩短分支全名，类型和斜杠也计入 branches.maxLength。',
+    sourceDisabled: '目标配置已关闭 PR 来源检查。',
+    sourceTarget: '请将 PR 目标改为配置中的生产分支或整合分支。',
+    sourceFork: '请在 Fork 中创建允许的普通任务分支，向上游整合分支提交 PR。',
+    sourceProduction: '生产分支仅接收同仓库的 release/X.Y.Z 或 hotfix/X.Y.Z。',
+    sourceIntegration:
+      '请从普通任务分支向整合分支提交 PR。只有同仓库的生产、发布和热修复分支可以同步回整合分支。',
     eventSkipped: '这条规则不适用于当前事件。',
     ruleSkipped: '规则判定当前情况不适用。',
   },

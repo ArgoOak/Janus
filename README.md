@@ -4,7 +4,7 @@
 
 Janus is a toolkit for sharing GitHub branch and tag policies across repositories. Its first release will pair importable rulesets with reusable Actions. Janus will use the same policies it publishes.
 
-**J03 · Branch governance.** Use `@janus/rules` to check branch names locally. The internal `@janus/config` package defines configuration types. The [v1 JSON Schema](schemas/janus.schema.json) describes the repository file. Use `parseConfigYaml(text)` to validate a single YAML 1.2 document up to 64 KiB. It returns the settings supplied in the file. Use `resolveConfig` to apply defaults and the selected preset. GitHub access is still pending. `@janus/core` runs and aggregates rules. `@janus/reporter` renders console and Markdown reports from the same results. Ruleset JSON and callable governance workflows are planned for J06–J07. There is no published Action to install yet.
+**J03 · Branch governance.** Use `@janus/rules` to check branch names and pull request sources locally. The internal `@janus/config` package defines configuration types. The [v1 JSON Schema](schemas/janus.schema.json) describes the repository file. Use `parseConfigYaml(text)` to validate a single YAML 1.2 document up to 64 KiB. It returns the settings supplied in the file. Use `resolveConfig` to apply defaults and the selected preset. GitHub access is still pending. `@janus/core` runs and aggregates rules. `@janus/reporter` renders console and Markdown reports from the same results. Ruleset JSON and callable governance workflows are planned for J06–J07. There is no published Action to install yet.
 
 ## Run locally
 
@@ -48,23 +48,26 @@ Invalid input throws a `JanusError`. Keep the check blocked and report its code.
 
 ## Check a branch name and preview the report
 
-After building, run this ES module at the repository root. Change `fix/task-name` to `fix/owner/task` to see an extra path segment rejected. A01 checks the source name and length only. Merge eligibility requires a separate check.
+After building, run this ES module at the repository root. Change `fix/task-name` to `fix/owner/task` to see an extra path segment rejected. A01 checks the name and length. A02 checks the source repository and the branch pair. Change the target to `master` to see a valid task name fail A02.
 
 ```js
 import { resolveConfig } from '@janus/config';
 import { executeRules, RuleRegistry } from '@janus/core';
 import { renderReports } from '@janus/reporter';
-import { branchNameRule } from '@janus/rules';
+import { branchNameRule, pullRequestSourceRule } from '@janus/rules';
 
 const repository = { id: '101', fullName: 'example/project' };
 const target = { repository, name: 'develop', sha: 'a'.repeat(40) };
 const source = { repository, name: 'fix/task-name', sha: 'b'.repeat(40) };
-const event = { kind: 'branch', target, source };
+const event = { kind: 'pull_request', number: 1, title: 'fix: example', target, source };
 const config = resolveConfig(undefined);
-const results = executeRules(new RuleRegistry([branchNameRule]), { event, config });
+const registry = new RuleRegistry([branchNameRule, pullRequestSourceRule]);
+const results = executeRules(registry, { event, config });
 const report = renderReports(results, config.locale);
 process.stdout.write(report.consoleText);
 ```
+
+With the defaults, task branches from either repository may target only `develop`. Only upstream `release/X.Y.Z` and `hotfix/X.Y.Z` may target `master`. These branches and upstream `master` may also sync back to `develop`. For real events, obtain both repository IDs from trusted event data and keep them as decimal strings.
 
 Use `report.markdown` for a Markdown summary and `report.summary.canProceed` for the gate decision. The renderer returns text without writing files or posting to GitHub.
 

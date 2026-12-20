@@ -8,7 +8,7 @@
 
 [J02 配置系统](milestones/J02.md) 已随 [PR #13](https://github.com/ArgoOak/Janus/pull/13) 合入 develop（`06418b7`）。
 
-[J03-T001 分支格式与长度](milestones/J03.md) 进入本地复核，下一项为 J03-T002 合并来源与目标矩阵。现有来源检查仅用于 Janus 自身的 CI，可复用 Action 和规则集生成器尚未交付。
+[J03-T001 分支格式与长度](milestones/J03.md) 已完成。J03-T002 合并来源与目标矩阵进入本地复核，下一项为 J03-T003 Fork 身份及禁止来源测试。现有来源检查仅用于 Janus 自身的 CI，可复用 Action 和规则集生成器尚未交付。
 
 每次本地提交和远程推送分别获得明确授权。执行前阅读[开发规则](../../AGENTS.md)和[测试说明](../development/testing.md)。
 

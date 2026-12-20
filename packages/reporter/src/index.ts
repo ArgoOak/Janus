@@ -38,6 +38,25 @@ function detail(result: RuleResult, locale: ReportLocale): string {
       if (result.reason === 'branchName.tooLong') return text.branchNameTooLong;
     }
   }
+  if (result.id === 'JANUS-BRANCH-002') {
+    if (result.status === 'skipped' && result.reason === 'pullRequestSource.disabled') {
+      return text.sourceDisabled;
+    }
+    if (result.status === 'failed') {
+      switch (result.reason) {
+        case 'pullRequestSource.identity':
+          return formatDiagnostic(JANUS_ERRORS.invalidRepositoryId.code, locale);
+        case 'pullRequestSource.target':
+          return text.sourceTarget;
+        case 'pullRequestSource.fork':
+          return text.sourceFork;
+        case 'pullRequestSource.production':
+          return text.sourceProduction;
+        case 'pullRequestSource.integration':
+          return text.sourceIntegration;
+      }
+    }
+  }
   if (result.status === 'skipped') {
     return result.reason === 'executor.eventNotApplicable' ? text.eventSkipped : text.ruleSkipped;
   }
