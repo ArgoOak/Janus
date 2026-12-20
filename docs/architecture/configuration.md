@@ -1,6 +1,6 @@
 # 配置设计
 
-J02-T001 在内部包 `@janus/config` 中定义配置类型和只读常量。计划从目标提交读取 `.github/janus.yml`，使用 `schemas/janus.schema.json` 校验。当前尚未接入文件读取、运行时校验或默认值合并。
+J02-T001 在内部包 `@janus/config` 中定义配置类型和只读常量。J02-T002 提供 [v1 JSON Schema](../../schemas/janus.schema.json)。当前在测试中校验配置对象，尚未从目标提交加载 `.github/janus.yml` 或合并默认值。
 
 ## 配置数据模型
 
@@ -30,6 +30,14 @@ const project = {
   messages: { commitMode: 'Strict' },
 } satisfies ConfigFile;
 ```
+
+## v1 文件校验
+
+契约使用 JSON Schema Draft 2020-12，只描述 `ConfigFile`。最小配置为 `{"version": 1}`。所有对象层级都拒绝未知字段，枚举区分大小写。检查开关只接收布尔值，字符串 `"false"` 无效。
+
+长度上限必须是正的 JavaScript 安全整数。名称、前缀和列表元素须包含非空白字符。列表元素不可重复，任务类型与提交类型列表至少包含一项。项目专属敏感路径列表可以为空。校验时保持输入不变，不自动纠正类型或填充默认值。
+
+通过结构校验后仍需检查分支名格式、路径是否合法以及规则之间的冲突。例如，`branches.production` 和 `branches.integration` 如果相同，结构仍然有效，后续语义校验须拒绝这种组合。
 
 ## 预设与合并计划
 
