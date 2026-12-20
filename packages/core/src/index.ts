@@ -6,6 +6,7 @@ export {
   isRepositoryPath,
   type FileChange,
   type TreeEntry,
+  type ReleaseCheck,
   type BranchRef,
   type JanusEvent,
   type JanusFacts,

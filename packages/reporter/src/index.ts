@@ -21,6 +21,8 @@ const factNames = [
   'files',
   'tree',
   'versions',
+  'requiredChecks',
+  'checkResults',
 ] as const satisfies readonly (keyof JanusFacts)[];
 
 /** Only render validated identifiers and fixed text. Rule payloads may contain private input. */
@@ -139,6 +141,30 @@ function detail(result: RuleResult, locale: ReportLocale): string {
         return text.invalidPlaceholder;
       case 'files.released':
         return text.releasedPlaceholder;
+    }
+  }
+  if (result.status === 'failed' && result.id.startsWith('JANUS-RELEASE-')) {
+    switch (result.reason) {
+      case 'release.tree':
+        return text.releaseTree;
+      case 'release.placeholder':
+        return text.releasePlaceholder;
+      case 'release.changelog':
+        return text.releaseChangelog;
+      case 'release.license':
+        return text.releaseLicense;
+      case 'release.workflow':
+        return text.releaseWorkflow;
+      case 'release.checks':
+        return text.releaseChecks;
+      case 'release.commit':
+        return text.releaseCommit;
+      case 'release.unsuccessful':
+        return text.releaseUnsuccessful;
+      case 'release.missing':
+        return text.releaseMissing;
+      case 'release.incomplete':
+        return text.releaseIncomplete;
     }
   }
   if (result.status === 'skipped') {

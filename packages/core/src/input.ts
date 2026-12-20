@@ -63,12 +63,22 @@ export function isRepositoryPath(path: unknown): path is string {
   return path.split('/').every((part) => part !== '' && part !== '.' && part !== '..');
 }
 
+/** One authoritative result for a required check on a specific candidate commit. */
+export interface ReleaseCheck {
+  readonly name: string;
+  readonly commitSha: string;
+  readonly status: 'passed' | 'failed' | 'pending' | 'skipped' | 'cancelled' | 'warning';
+}
+
 /** Omitted collections are unknown. An empty collection means no items were found. */
 export interface JanusFacts {
   readonly commits?: readonly { readonly sha: string; readonly message: string }[];
   readonly files?: readonly FileChange[];
   readonly tree?: readonly TreeEntry[];
   readonly versions?: readonly string[];
+  /** Trusted requirements are collected independently of the observed check results. */
+  readonly requiredChecks?: readonly string[];
+  readonly checkResults?: readonly ReleaseCheck[];
 }
 
 /** Adapters supply normalized events and resolved configuration from the target. */

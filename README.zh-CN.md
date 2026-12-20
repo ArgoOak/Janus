@@ -4,7 +4,7 @@
 
 Janus 用于在多个 GitHub 仓库之间复用分支和标签保护策略。计划提供可导入的 Ruleset JSON、独立 Action 和可复用工作流。Janus 自身也将使用同一套规则。
 
-**J05 · 版本与发布治理。** 使用 `@janus/rules` 在本地检查分支名、PR 来源、标题、提交信息、文件、发布版本和附注标签。`@janus/config` 已定义[配置类型](docs/architecture/configuration.md)。[v1 JSON Schema](schemas/janus.schema.json) 描述仓库配置文件的结构。使用 `parseConfigYaml(text)` 校验不超过 64 KiB 的单份 YAML 1.2 文档，返回文件中指定的配置。使用 `resolveConfig` 应用默认值和预设。GitHub 读取尚未接入。内部包 `@janus/core` 负责执行规则和汇总结果，`@janus/reporter` 将同一批结果渲染为控制台文本和 Markdown 报告。工作流复用和规则文件分别计划在 J06、J07 提供，暂时没有可供其他仓库安装的版本。
+**J05 · 版本与发布治理。** 使用 `@janus/rules` 在本地检查分支名、PR 来源、标题、提交信息、文件、发布版本、附注标签和发布条件。`@janus/config` 已定义[配置类型](docs/architecture/configuration.md)。[v1 JSON Schema](schemas/janus.schema.json) 描述仓库配置文件的结构。使用 `parseConfigYaml(text)` 校验不超过 64 KiB 的单份 YAML 1.2 文档，返回文件中指定的配置。使用 `resolveConfig` 应用默认值和预设。GitHub 读取尚未接入。内部包 `@janus/core` 负责执行规则和汇总结果，`@janus/reporter` 将同一批结果渲染为控制台文本和 Markdown 报告。工作流复用和规则文件分别计划在 J06、J07 提供，暂时没有可供其他仓库安装的版本。
 
 ## 在本机验证
 
@@ -134,6 +134,49 @@ console.log(renderReports(results, 'zh-CN').consoleText);
 历史清单应包含所有既有发布和预发布，版本号不带标签前缀。使用 `release` 事件时，还要将 `event.version` 设为去掉前缀的完整版本号。[A05](docs/architecture/rule-engine.md#a05-版本检查) 检查版本顺序，[A06](docs/architecture/rule-engine.md#a06-标签检查) 核对标签类型、来源分支和指向的提交。任一检查失败都会阻断候选版本。
 
 预发布使用对应的 `release/X.Y.Z`，正式版使用 `branches.production` 指定的生产分支（默认 `master`）。从可信分支独立取得 `target.sha`，将标签解引用到提交后填写 `tag.commitSha`。仅在确认对象类型为附注标签后填写 `annotated: true`。分别将示例中的 `annotated` 改为 `false`、目标分支改为 `develop` 或 `commitSha` 改为 `'b'.repeat(40)`，可查看对应的阻断提示。规则只读取传入的快照。
+
+## 检查发布条件
+
+构建后在仓库根目录独立运行以下 ES 模块。示例用模拟数据检查首次预发布，不会创建标签或发布版本。`checkRelease` 一次核对版本、标签、发布文件和必需检查结果。
+
+```js
+import { resolveConfig } from '@janus/config';
+import { renderReports } from '@janus/reporter';
+import { checkRelease } from '@janus/rules';
+
+const sha = 'a'.repeat(40);
+const event = {
+  kind: 'release',
+  target: {
+    repository: { id: '101', fullName: 'example/project' },
+    name: 'release/1.0.0',
+    sha,
+  },
+  version: '1.0.0-alpha.1',
+  tag: { name: 'v1.0.0-alpha.1', annotated: true, commitSha: sha },
+};
+const facts = {
+  versions: [],
+  tree: [
+    { path: 'CHANGELOG.md', size: 128 },
+    { path: 'LICENSE', size: 1024 },
+    { path: '.github/workflows/ci.yml', size: 512 },
+  ],
+  requiredChecks: ['quality', 'governance'],
+  checkResults: [
+    { name: 'quality', status: 'passed', commitSha: sha },
+    { name: 'governance', status: 'passed', commitSha: sha },
+  ],
+};
+const results = checkRelease({ config: resolveConfig(undefined), event, facts });
+const report = renderReports(results, 'zh-CN');
+console.log(report.consoleText);
+if (!report.summary.canProceed) process.exitCode = 1;
+```
+
+保留两个必需检查名称，删除第二条结果，即可看到缺失提示。向文件树加入 `{ path: 'docs/.gitkeep', size: 0 }`，即使是首次 Alpha 也会阻断。示例中的检查名和字节数仅用于演示。接入时提供完整候选文件树及根目录变更日志、许可证和工作流的实际字节数。必需检查名称应从可信策略独立取得，逐项核实结果来源和提交。
+
+建议使用 Standard 或 Strict。关闭任何必需检查组都会阻断完整检查。接入前请阅读[发布清单](docs/architecture/rule-engine.md#a08-发布检查)。调用方遇到异常须停止，实际发布仍需单独授权。
 
 ## 参与开发
 

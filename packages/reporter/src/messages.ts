@@ -192,6 +192,16 @@ interface Messages {
   readonly tagPrerelease: string;
   readonly tagInvalidSha: string;
   readonly tagCommit: string;
+  readonly releaseTree: string;
+  readonly releasePlaceholder: string;
+  readonly releaseChangelog: string;
+  readonly releaseLicense: string;
+  readonly releaseWorkflow: string;
+  readonly releaseChecks: string;
+  readonly releaseCommit: string;
+  readonly releaseUnsuccessful: string;
+  readonly releaseMissing: string;
+  readonly releaseIncomplete: string;
   readonly disabled: string;
   readonly invalidFileData: string;
   readonly sensitiveFile: string;
@@ -219,6 +229,8 @@ export const messages: Record<ReportLocale, Messages> = {
       files: 'files',
       tree: 'candidate file tree',
       versions: 'versions',
+      requiredChecks: 'required check names',
+      checkResults: 'check results',
     },
     missing: (names) => `Collect the missing data (${names.join(', ')}) and retry.`,
     passed: 'Passed',
@@ -267,6 +279,19 @@ export const messages: Record<ReportLocale, Messages> = {
       'Provide complete nonzero 40- or 64-digit hexadecimal commit IDs for both the target and the resolved tag.',
     tagCommit:
       'The resolved tag commit differs from the trusted target. Check the pinned commit and the tag resolution before publishing.',
+    releaseTree: 'Provide a complete candidate tree with unique, valid repository paths.',
+    releasePlaceholder:
+      'Remove every .gitkeep from the release tree, including for the first prerelease.',
+    releaseChangelog:
+      'Include a nonempty CHANGELOG.md at the repository root and verify its byte size.',
+    releaseLicense: 'Include a nonempty LICENSE at the repository root and verify its byte size.',
+    releaseWorkflow: 'Verify a nonempty .yml or .yaml file directly under .github/workflows.',
+    releaseChecks:
+      'Use a nonempty trusted list of unique check names and one matching result per name.',
+    releaseCommit: 'Collect required check results for the exact pinned release commit.',
+    releaseUnsuccessful: 'Every required check must finish successfully before release.',
+    releaseMissing: 'Collect the missing required check results before release.',
+    releaseIncomplete: 'Enable and pass the version, tag and release checks before proceeding.',
     disabled: 'This check is disabled in the target configuration.',
     invalidFileData:
       'Collect valid repository paths, complete changed text and the matching candidate tree with placeholder byte sizes.',
@@ -291,7 +316,14 @@ export const messages: Record<ReportLocale, Messages> = {
       `策略违规 ${policyFailures} 项 | 引擎故障 ${engineFailures} 项`,
     noneRan: '没有规则实际执行，请检查事件类型和启用的规则清单。',
     columns: ['规则', '状态', '错误编号', '详情'],
-    facts: { commits: '提交记录', files: '文件清单', tree: '候选文件树', versions: '版本列表' },
+    facts: {
+      commits: '提交记录',
+      files: '文件清单',
+      tree: '候选文件树',
+      versions: '版本列表',
+      requiredChecks: '必需检查清单',
+      checkResults: '检查结果',
+    },
     missing: (names) => `请补齐${names.join('、')}后重试。`,
     passed: '检查通过。',
     warning: '请在继续前复核这条规则。',
@@ -330,6 +362,16 @@ export const messages: Record<ReportLocale, Messages> = {
     tagInvalidSha:
       '请为可信目标和解引用后的标签提供完整的提交 ID，使用 40 或 64 位十六进制，不能全为零。',
     tagCommit: '标签指向的提交与可信目标不一致。发布前请核对固定的目标提交和标签解引用结果。',
+    releaseTree: '请提供完整的候选文件树，检查路径是否合法、是否重复。',
+    releasePlaceholder: '请从候选文件树中移除全部 .gitkeep，首次预发布也要清理。',
+    releaseChangelog: '请在仓库根目录提供非空的 CHANGELOG.md 并确认字节数。',
+    releaseLicense: '请在仓库根目录提供非空的 LICENSE 并确认字节数。',
+    releaseWorkflow: '请核对 .github/workflows 直属目录中的非空 .yml 或 .yaml 文件。',
+    releaseChecks: '请提供非空且名称唯一的可信必需检查清单，每项仅保留一份对应结果。',
+    releaseCommit: '请核对已固定的发布提交，重新获取该提交的必需检查结果。',
+    releaseUnsuccessful: '请确认所有必需检查均已结束且成功后再发布。',
+    releaseMissing: '缺少必需检查结果，请补齐后重新检查。',
+    releaseIncomplete: '请启用版本、标签和发布检查，全部通过后再继续。',
     disabled: '目标配置已关闭此项检查。',
     invalidFileData: '请核对仓库相对路径，补齐变更文本和对应候选文件树，并提供占位文件的字节数。',
     sensitiveFile: '请移除敏感文件变更，核对 files.sensitivePaths 以及重命名前后的路径。',

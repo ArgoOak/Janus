@@ -51,4 +51,6 @@ PR 先运行目标分支对应的 `janus-branch-policy-master` 或 `janus-branch
 
 用 `npx --no-install vitest run packages/rules/tests/files.test.ts tests/integration/config-pipeline.test.ts packages/config/tests/validate.test.ts` 复核 [A07 文件检查](../architecture/rule-engine.md#a07-文件检查)。覆盖重命名两端、冲突标记、未修改文件和目录的大小写冲突、占位生命周期、清单缺失与报告脱敏。配置集成测试直接使用 `sensitivePathRule`，对比同仓库和 Fork PR 变更自身配置前后的判定。
 
+用 `npx --no-install vitest run packages/rules/tests/release.test.ts packages/rules/tests/tag.test.ts packages/rules/tests/version.test.ts packages/core/tests/aggregate.test.ts` 复核 [A08 发布检查](../architecture/rule-engine.md#a08-发布检查)。测试分别覆盖首发占位、文件缺失、错误来源、必需项缺失或重复、提交不匹配、未完成的检查及组合失败。构建后运行[完整示例](../../README.zh-CN.md#检查发布条件)并核对中英文报告。
+
 根目录类型检查和 Vitest 将 `@janus/config`、`@janus/core`、`@janus/rules` 和 `@janus/reporter` 解析到源码，独立 CI 任务可在没有 `dist` 的工作区运行。各依赖包构建时清空源码映射，通过已构建的声明检查依赖。首次构建在根目录运行 `npm run build`，核心包先于配置包和报告包构建，规则包还需要配置包的声明。
