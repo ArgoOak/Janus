@@ -7,7 +7,7 @@
 
 Janus is a toolkit for sharing GitHub branch and tag policies across repositories. It provides reusable Actions, workflows and repository rulesets. Janus runs its own PR checks.
 
-Use `@janus/rules` to check branch names, PR sources, titles, commit messages, files, release versions, annotated tags and release readiness locally. The internal `@janus/config` package defines configuration types. The [v1 JSON Schema](schemas/janus.schema.json) describes the repository file. Use `parseConfigYaml(text)` to validate a single YAML 1.2 document up to 64 KiB. It returns the settings supplied in the file. Use `resolveConfig` to apply defaults and the selected preset. The internal GitHub adapter is read-only. `@janus/core` runs and aggregates rules. `@janus/reporter` renders console and Markdown reports from the same results. Standalone Actions and reusable workflows are available for local review. The first planned release is `v0.1.0`. During the `0.x` trial, review the [changelog](CHANGELOG.md) before upgrading. The [shared ruleset policy](scripts/ruleset-policy.ts) resolves nine policies for personal and organization repositories in memory. See the [personal](rulesets/personal) and [organization](rulesets/organization) JSON files. They are disabled and name Vestigor. Before reuse, replace the [owner and app bindings](configs/ruleset-bindings.yml) with verified values and run `npm run generate:rulesets`. This command writes local files only.
+Use `@janus/rules` to check branch names, PR sources, titles, commit messages, files, release versions, annotated tags and release readiness locally. The internal `@janus/config` package defines configuration types. The [v1 JSON Schema](schemas/janus.schema.json) describes the repository file. Use `parseConfigYaml(text)` to validate a single YAML 1.2 document up to 64 KiB. It returns the settings supplied in the file. Use `resolveConfig` to apply defaults and the selected preset. The internal GitHub adapter is read-only. `@janus/core` runs and aggregates rules. `@janus/reporter` renders console and Markdown reports from the same results. Standalone Actions and reusable workflows are available for local review. See the [v0.1.0 trial notes](docs/releases/v0.1.0.md) and review the [changelog](CHANGELOG.md) before upgrading. The [shared ruleset policy](scripts/ruleset-policy.ts) resolves nine policies for personal and organization repositories in memory. See the [personal](rulesets/personal) and [organization](rulesets/organization) JSON files. They are disabled and name Vestigor. Before reuse, replace the [owner and app bindings](configs/ruleset-bindings.yml) with verified values and run `npm run generate:rulesets`. This command writes local files only.
 
 ## Import repository rules
 
@@ -217,7 +217,7 @@ Omit `facts` to collect all inputs needed by enabled groups. Stop on errors. For
 
 ## Run a standalone Action
 
-The eight Node.js 24 entry points have been bundled and tested locally. They are not released yet. To check a PR source once the bundles are available, replace the placeholder with the full SHA of a reviewed commit. This example does not check out or run PR code.
+The eight entry points run on Node.js 24. This example checks a PR source using a pinned Action. Review the commit before adopting it. This example does not check out or run PR code.
 
 ```yaml
 on:
@@ -231,7 +231,7 @@ jobs:
   check-source:
     runs-on: ubuntu-latest
     steps:
-      - uses: ArgoOak/Janus/actions/pull-request-source@<reviewed-full-commit-sha>
+      - uses: ArgoOak/Janus/actions/pull-request-source@76d97242a0dae7d4ef687386f321d4e8150bcb2a
 ```
 
 | Path                          | Policy                  | Event                 |
@@ -252,7 +252,7 @@ jobs:
 
 ## Call a reusable workflow
 
-Use separate workflow files in the calling repository. Once it can access both the workflow and its pinned Actions, replace `<reviewed-workflow-sha>` with a reviewed full commit SHA containing the workflow. Allow Janus in the caller's Actions settings. No custom secrets or candidate checkout are needed. Optionally set `locale: en` under `with`.
+Use separate workflow files in the calling repository. Review the pinned workflow and its Action references, then verify the caller can access both. Allow Janus in the caller's Actions settings. No custom secrets or candidate checkout are needed. Optionally set `locale: en` under `with`.
 
 - PR checks run in order for branch name, source, title, commits and files. Invalid sources stop the remaining steps. The complete workflow requires all five checks enabled, as in Standard and Strict. With Minimal, call A01 and A02 individually.
 - Tag pushes check the annotated tag and version. Release events run the full A08 readiness check. The example uses `published`, which can gate downstream work but cannot prevent an already published release.
@@ -268,7 +268,7 @@ jobs:
     permissions:
       contents: read
       pull-requests: read
-    uses: ArgoOak/Janus/.github/workflows/janus-pr.yml@<reviewed-workflow-sha>
+    uses: ArgoOak/Janus/.github/workflows/janus-pr.yml@852643bc81fd800ba6854e9b0a4cf3f41bb5d2ea
 ```
 
 ```yaml
@@ -279,7 +279,7 @@ jobs:
   policy:
     permissions:
       contents: read
-    uses: ArgoOak/Janus/.github/workflows/janus-tag.yml@<reviewed-workflow-sha>
+    uses: ArgoOak/Janus/.github/workflows/janus-tag.yml@852643bc81fd800ba6854e9b0a4cf3f41bb5d2ea
     with:
       target_branch: master
       target_sha: ${{ vars.JANUS_TARGET_SHA }}
@@ -294,7 +294,7 @@ jobs:
     permissions:
       contents: read
       checks: read
-    uses: ArgoOak/Janus/.github/workflows/janus-release.yml@<reviewed-workflow-sha>
+    uses: ArgoOak/Janus/.github/workflows/janus-release.yml@852643bc81fd800ba6854e9b0a4cf3f41bb5d2ea
     with:
       target_branch: master
       target_sha: ${{ vars.JANUS_TARGET_SHA }}

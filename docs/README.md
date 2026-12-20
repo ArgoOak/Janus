@@ -2,6 +2,7 @@
 
 | 目的         | 入口                                                                                                                                                                                            |
 | ------------ | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| 了解版本     | [v0.1.0 双语发布说明](releases/v0.1.0.md) · [变更日志](../CHANGELOG.md)                                                                                                                         |
 | 接入 PR 检查 | [中文示例](../examples/pull-request/README.zh-CN.md) · [English](../examples/pull-request/README.md)                                                                                            |
 | 导入规则     | [中文指南](guides/rulesets.zh-CN.md) · [English](guides/rulesets.md) · [示例](../examples/rulesets)                                                                                             |
 | 接手任务     | [当前进度](planning/STATUS.md) · [路线图](planning/ROADMAP.md) · [任务索引](planning/TASKS.md)                                                                                                  |
