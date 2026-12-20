@@ -1,15 +1,26 @@
 # 测试与质量
 
-| 命令                 | 目的                                      |
-| -------------------- | ----------------------------------------- |
-| npm run lint         | 检查源代码及类型相关规则，警告也阻断      |
-| npm run format:check | 只读检查格式，主动整理使用 npm run format |
-| npm run typecheck    | 严格 TypeScript 检查，不生成文件          |
-| npm test             | Vitest 与 V8 行覆盖率，零测试失败         |
-| npm run build        | 构建内部工作区和八个独立 Action           |
-| npm run check        | 按顺序执行以上五项                        |
+| 命令                  | 目的                                      |
+| --------------------- | ----------------------------------------- |
+| npm run lint          | 检查源代码及类型相关规则，警告也阻断      |
+| npm run format:check  | 只读检查格式，主动整理使用 npm run format |
+| npm run typecheck     | 严格 TypeScript 检查，不生成文件          |
+| npm run check:actions | 只读核验八份产物、工作流和 Action 引用    |
+| npm test              | Vitest 与 V8 行覆盖率，零测试失败         |
+| npm run build         | 构建内部工作区和八个独立 Action           |
+| npm run check         | 按顺序执行以上六项                        |
+
+### 打包与固定引用
+
+使用含固定提交历史的 Git 克隆运行 `npm run check:actions`。它先在内存中重新打包，逐字节比对八份 `dist/index.cjs`，同时拒绝缺失和多余文件。随后读取工作流中的 `uses`，要求指定完整提交 SHA。对 Janus 自身引用，还需确认固定提交是当前提交或其祖先，并比对三份复用工作流、八份清单及八份打包文件。检查只读取本地 Git 对象，不验证上游可达性或第三方 Action 内容。浅克隆缺少固定提交时请先补全历史。
+
+CI 只让 `build` 作业检出完整历史。在运行构建前先按 SHA-256 核验 Linux 版 actionlint 1.7.12、检查工作流语法，并运行 `npm run check:actions`。使用 `npx --no-install vitest run tests/integration/distribution.test.ts` 验证固定引用、内容不一致和构建顺序。
 
 修改入口或其依赖后先执行 `npm run build:actions`，再执行 `npx --no-install vitest run tests/integration/actions.test.ts`。提交各入口的 `action.yml` 和生成的 `dist/index.cjs`，不要手改打包文件。构建脚本按实际打包依赖附带许可文本。测试把每个产物复制到独立临时目录，使用合成事件和模拟 API，检查退出码、输出、摘要和敏感信息。真实运行器、权限和工作流调度另行验证。
+
+主动更新时先核对源码和产物，再固定复用工作流里的 Action 提交，最后固定调用方里的工作流提交。同步核对集成测试中的预期 SHA，不能将未提交的工作目录当作固定引用。涉及多层引用时，分阶段验证受影响的测试与构建，全部引用就绪后再运行完整检查。合并时确保依赖提交保留在长期历史中。
+
+### 工作流调用与汇总
 
 PR 按以下顺序运行。前两步不检出候选代码。
 

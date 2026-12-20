@@ -8,14 +8,14 @@ Janus is a toolkit for sharing GitHub branch and tag policies across repositorie
 
 ## Run locally
 
-Use Node.js 24 and npm. From the repository root:
+Use Node.js 24, npm and a full Git clone. Run these commands from the repository root.
 
 ```sh
 npm ci --ignore-scripts
 npm run check
 ```
 
-The checks run ESLint, Prettier, TypeScript, Vitest with coverage, and the workspace build. Run `npm test` to repeat just the tests. No GitHub credentials are required.
+The checks run ESLint, Prettier, TypeScript, distribution checks, Vitest with coverage and the workspace build. Run `npm run check:actions` to compare the eight bundles and pinned Janus files without rewriting them. This requires the referenced commits in local Git history. Use `npm run build:actions` to regenerate bundles after intentional source changes. Run `npm test` to repeat just the tests. No GitHub credentials are required.
 
 ## Choose a preset
 

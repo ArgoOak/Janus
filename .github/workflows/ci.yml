@@ -104,12 +104,26 @@ jobs:
       - uses: actions/checkout@de0fac2e4500dabe0009e67214ff5f5447ce83dd # v6.0.2
         with:
           persist-credentials: false
+          fetch-depth: ${{ matrix.task == 'build' && '0' || '1' }}
+      - name: Lint workflow syntax
+        if: matrix.task == 'build'
+        shell: bash
+        run: |
+          archive="$RUNNER_TEMP/actionlint.tar.gz"
+          curl --fail --silent --show-error --location --proto '=https' --retry 2 --max-time 60 \
+            https://github.com/rhysd/actionlint/releases/download/v1.7.12/actionlint_1.7.12_linux_amd64.tar.gz -o "$archive"
+          echo "8aca8db96f1b94770f1b0d72b6dddcb1ebb8123cb3712530b08cc387b349a3d8  $archive" | sha256sum --check
+          tar -xzf "$archive" -C "$RUNNER_TEMP" actionlint
+          "$RUNNER_TEMP/actionlint" -shellcheck= -pyflakes=
       - uses: actions/setup-node@6044e13b5dc448c55e2357c09f80417699197238 # v6.2.0
         with:
           node-version: '24.22.3'
           package-manager-cache: false
       - name: Install locked dependencies
         run: npm ci --ignore-scripts --no-fund --no-audit
+      - name: Verify workflow pins and bundled Actions before rebuilding
+        if: matrix.task == 'build'
+        run: npm run check:actions
       - name: Run check
         run: npm run "${{ matrix.task }}"
       - name: Verify package exports

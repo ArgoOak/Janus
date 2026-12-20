@@ -1,4 +1,7 @@
+import { Buffer } from 'node:buffer';
+import { argv, stdout } from 'node:process';
 import { build } from 'esbuild';
+import { lstatSync } from 'node:fs';
 import { mkdir, readFile, writeFile, readdir } from 'node:fs/promises';
 import { dirname, join, resolve } from 'node:path';
 import { fileURLToPath, URL } from 'node:url';
@@ -15,6 +18,9 @@ const names = [
   'release',
 ];
 const notices = new Map();
+const check = argv[2] === '--check';
+if (argv.length !== (check ? 3 : 2))
+  throw new Error('Usage: node scripts/build-actions.mjs [--check]');
 
 async function notice(pkg) {
   if (!notices.has(pkg)) {
@@ -59,6 +65,25 @@ for (const name of names) {
     .map((line) => ('// ' + line).trimEnd())
     .join('\n');
   const path = join(directory, 'dist', 'index.cjs');
-  await mkdir(dirname(path), { recursive: true });
-  await writeFile(path, result.outputFiles[0].text + footer + '\n');
+  const bytes = Buffer.from(result.outputFiles[0].text + footer + '\n');
+  if (check) {
+    const dir = dirname(path);
+    if (
+      !lstatSync(dir, { throwIfNoEntry: false })?.isDirectory() ||
+      (await readdir(dir)).length !== 1 ||
+      !lstatSync(path, { throwIfNoEntry: false })?.isFile() ||
+      !(await readFile(path)).equals(bytes)
+    ) {
+      throw new Error(
+        'Missing, unexpected or stale actions/' +
+          name +
+          '/dist. Review the directory and run npm run build:actions.',
+      );
+    }
+  } else {
+    await mkdir(dirname(path), { recursive: true });
+    await writeFile(path, bytes);
+  }
 }
+
+if (check) stdout.write('Verified ' + names.length + ' standalone Action bundles.\n');

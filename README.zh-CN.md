@@ -8,14 +8,14 @@ Janus 用于在多个 GitHub 仓库之间复用分支和标签保护策略。计
 
 ## 在本机验证
 
-准备 Node.js 24 和 npm，在仓库根目录执行
+准备 Node.js 24、npm 和完整 Git 克隆，在仓库根目录执行
 
 ```sh
 npm ci --ignore-scripts
 npm run check
 ```
 
-依次检查代码、格式和类型，运行测试、统计覆盖率并构建工作区。只需重复测试时使用 `npm test`。本地检查无需 GitHub 凭据。
+依次检查代码、格式、类型和发布产物，运行测试、统计覆盖率并构建工作区。单独执行 `npm run check:actions` 可只读比对八份打包文件和固定引用的 Janus 文件，本地 Git 历史须包含所引用的提交。主动修改源码后，用 `npm run build:actions` 重新生成产物。只需重复测试时使用 `npm test`。本地检查无需 GitHub 凭据。
 
 ## 选择预设
 
