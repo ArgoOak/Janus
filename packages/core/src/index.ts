@@ -22,3 +22,4 @@ export {
   type JanusErrorCode,
   type JanusErrorCategory,
 } from './errors.js';
+export { aggregateResults, type ResultSummary } from './aggregate.js';
