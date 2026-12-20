@@ -86,7 +86,7 @@ describe('report output', () => {
     [JANUS_ERRORS.invalidDecision, 'synchronous decision'],
     [JANUS_ERRORS.exception, 'threw an exception'],
     [JANUS_ERRORS.missingFacts, 'Collect all required data'],
-    [JANUS_ERRORS.invalidEvent, 'Check the error code'],
+    [JANUS_ERRORS.invalidEvent, 'supported event kind'],
   ] as const)('includes the error code and remediation for %j', (error, hint) => {
     const { consoleText, markdown } = renderReports([{ ...failed, error }]);
     for (const text of [consoleText, markdown]) {

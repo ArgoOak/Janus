@@ -1,0 +1,146 @@
+import {
+  JANUS_ERRORS,
+  type JanusErrorCode,
+  type JanusFacts,
+  type ResultSummary,
+} from '@janus/core';
+
+export type ReportLocale = 'en' | 'zh-CN';
+
+const diagnostics = {
+  [JANUS_ERRORS.invalidConfig.code]: {
+    en: 'Provide a resolved configuration object before running rules.',
+    'zh-CN': '配置对象无效。请先解析配置，再执行规则。',
+  },
+  [JANUS_ERRORS.invalidSelection.code]: {
+    en: 'Select at least one rule or omit the list to run all rules.',
+    'zh-CN': '请至少选择一条规则，或省略清单以执行全部规则。',
+  },
+  [JANUS_ERRORS.duplicateSelection.code]: {
+    en: 'Remove duplicate IDs from the enabled rule list.',
+    'zh-CN': '启用清单中有重复的规则编号，请删除重复项。',
+  },
+  [JANUS_ERRORS.unknownRule.code]: {
+    en: 'Check the selected rule IDs against the registry.',
+    'zh-CN': '清单引用了未注册的规则，请核对规则编号和注册表。',
+  },
+  [JANUS_ERRORS.invalidRepositoryId.code]: {
+    en: 'Use positive decimal repository IDs without leading zeros.',
+    'zh-CN': '请将仓库 ID 写成不带前导零的十进制正整数字符串。',
+  },
+  [JANUS_ERRORS.invalidEvent.code]: {
+    en: 'Use a supported event kind (pull_request, branch, tag or release).',
+    'zh-CN': '请使用支持的事件类型（pull_request、branch、tag 或 release）。',
+  },
+  [JANUS_ERRORS.missingFacts.code]: {
+    en: 'Collect all required data and retry.',
+    'zh-CN': '请补齐规则所需的数据后重试。',
+  },
+  [JANUS_ERRORS.invalidResults.code]: {
+    en: 'Provide a complete, non-empty list of valid rule results.',
+    'zh-CN': '结果为空或格式无效，请传入一次执行的完整结果。',
+  },
+  [JANUS_ERRORS.duplicateResult.code]: {
+    en: 'Include only one result per rule ID.',
+    'zh-CN': '同一规则编号出现了多次，请为每条规则只保留一份结果。',
+  },
+  [JANUS_ERRORS.invalidDefinition.code]: {
+    en: 'Check each rule definition for a name and an evaluation function.',
+    'zh-CN': '规则定义无效，请检查规则名称和判断函数。',
+  },
+  [JANUS_ERRORS.invalidRuleId.code]: {
+    en: 'Use a known category and three digits, for example JANUS-PR-001.',
+    'zh-CN': '规则编号应使用已知分类和三位数字，例如 JANUS-PR-001。',
+  },
+  [JANUS_ERRORS.duplicateRuleId.code]: {
+    en: 'Assign a unique ID to each registered rule.',
+    'zh-CN': '规则编号重复，请为每条注册规则分配唯一编号。',
+  },
+  [JANUS_ERRORS.invalidEvents.code]: {
+    en: 'Declare at least one supported event and remove duplicates.',
+    'zh-CN': '请至少声明一种支持的事件，并删除重复项。',
+  },
+  [JANUS_ERRORS.invalidRequirements.code]: {
+    en: 'Use only commits, files and versions as requirements, each at most once.',
+    'zh-CN': '依赖项仅支持 commits、files 和 versions，每项最多声明一次。',
+  },
+  [JANUS_ERRORS.emptyRegistry.code]: {
+    en: 'Register at least one rule before execution.',
+    'zh-CN': '注册表为空，请先注册至少一条规则。',
+  },
+  [JANUS_ERRORS.invalidDecision.code]: {
+    en: 'Check that the rule returns a valid synchronous decision.',
+    'zh-CN': '规则返回值无效，请检查判断函数是否同步返回有效结果。',
+  },
+  [JANUS_ERRORS.exception.code]: {
+    en: 'The rule threw an exception. Review its implementation.',
+    'zh-CN': '规则执行时抛出异常，请检查规则实现。',
+  },
+} satisfies Record<JanusErrorCode, Record<ReportLocale, string>>;
+
+/** Resolve a trusted message without echoing raw errors or unknown codes. */
+export function formatDiagnostic(code: JanusErrorCode, locale: ReportLocale = 'en'): string {
+  const language = locale === 'zh-CN' ? 'zh-CN' : 'en';
+  if (typeof code !== 'string' || !Object.hasOwn(diagnostics, code)) {
+    return language === 'zh-CN'
+      ? '错误编号未知，请核对诊断目录。'
+      : 'Unknown error code. Check the diagnostic catalog.';
+  }
+  return diagnostics[code][language];
+}
+
+interface Messages {
+  readonly allow: string;
+  readonly block: string;
+  readonly states: Record<ResultSummary['status'], string>;
+  readonly totals: (summary: ResultSummary) => string;
+  readonly failures: (summary: ResultSummary) => string;
+  readonly noneRan: string;
+  readonly columns: readonly [string, string, string, string];
+  readonly facts: Record<keyof JanusFacts, string>;
+  readonly missing: (names: string[]) => string;
+  readonly passed: string;
+  readonly warning: string;
+  readonly failed: string;
+  readonly eventSkipped: string;
+  readonly ruleSkipped: string;
+}
+
+export const messages: Record<ReportLocale, Messages> = {
+  en: {
+    allow: 'ALLOW',
+    block: 'BLOCK',
+    states: { passed: 'passed', warning: 'warning', failed: 'failed', skipped: 'skipped' },
+    totals: ({ total, counts }) =>
+      `${total} total, ${counts.passed} passed, ${counts.warning} warning${counts.warning === 1 ? '' : 's'}, ${counts.failed} failed, ${counts.skipped} skipped`,
+    failures: ({ policyFailures, engineFailures }) =>
+      `Policy failures: ${policyFailures} | Engine failures: ${engineFailures}`,
+    noneRan: 'No rule ran. Check the event and rule selection.',
+    columns: ['Rule', 'Status', 'Error', 'Details'],
+    facts: { commits: 'commits', files: 'files', versions: 'versions' },
+    missing: (names) => `Collect the missing data (${names.join(', ')}) and retry.`,
+    passed: 'Passed',
+    warning: 'Review this rule before proceeding.',
+    failed: 'Resolve the policy violation and retry.',
+    eventSkipped: 'This rule does not apply to the event.',
+    ruleSkipped: 'The rule reported that it does not apply.',
+  },
+  'zh-CN': {
+    allow: '放行',
+    block: '阻断',
+    states: { passed: '通过', warning: '警告', failed: '失败', skipped: '跳过' },
+    totals: ({ total, counts }) =>
+      `共 ${total} 项，通过 ${counts.passed} 项，警告 ${counts.warning} 项，失败 ${counts.failed} 项，跳过 ${counts.skipped} 项`,
+    failures: ({ policyFailures, engineFailures }) =>
+      `策略违规 ${policyFailures} 项 | 引擎故障 ${engineFailures} 项`,
+    noneRan: '没有规则实际执行，请检查事件类型和启用的规则清单。',
+    columns: ['规则', '状态', '错误编号', '详情'],
+    facts: { commits: '提交记录', files: '文件清单', versions: '版本列表' },
+    missing: (names) => `请补齐${names.join('、')}后重试。`,
+    passed: '检查通过。',
+    warning: '请在继续前复核这条规则。',
+    failed: '请修正违反规则的内容后重试。',
+    eventSkipped: '这条规则不适用于当前事件。',
+    ruleSkipped: '规则判定当前情况不适用。',
+  },
+};

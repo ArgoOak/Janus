@@ -71,7 +71,15 @@ const summary = aggregateResults(results);
 
 `@janus/reporter` 的 `renderReports(results)` 接收一次执行的完整结果，调用一次 `aggregateResults`，返回只读的 `summary`、`consoleText` 和 `markdown`。两种文本均显示整体判定、状态计数、失败分类与逐条明细，保留执行顺序。全部跳过时明确说明阻断原因。输入无效时沿用核心包的 `JanusError`。
 
-报告只展示通过校验的规则 ID、状态、错误编号、固定诊断和已知事实名称。自由文本字段（包括 `actual`、`expected`、`suggestion` 及未知原因键）不进入报告，避免泄露原始输入或破坏日志和表格结构。当前输出英文，业务规则尚无专属诊断时使用通用提示。报告包不读取环境变量，也不写入终端、文件或 GitHub。
+报告只展示通过校验的规则 ID、状态、错误编号、固定诊断和已知事实名称。自由文本字段（包括 `actual`、`expected`、`suggestion` 及未知原因键）不进入报告，避免泄露原始输入或破坏日志和表格结构。业务规则尚无专属诊断时使用通用提示。报告包不读取环境变量，也不写入终端、文件或 GitHub。
+
+### 中英文诊断
+
+`renderReports(results, locale)` 和 `formatDiagnostic(code, locale)` 共享 `ReportLocale` 类型。选用 `en` 或 `zh-CN`，省略时使用英文。JavaScript 调用方传入未支持的语言时回退到英文。每次调用独立选择语言，不读取系统设置。
+
+报告按语言展示判定、统计、表头、状态、缺失数据和处理建议。规则 ID、错误编号、顺序以及 `summary` 的机器可读字段保持一致。调用方应读取 `summary.canProceed`，不解析展示文本。
+
+若注册或预检阶段已经抛出 `JanusError`，可用 `formatDiagnostic(error.code, 'zh-CN')` 取得提示。函数只返回诊断文本，调用方另行保留原始编号并阻断检查。未知编号仅返回通用提示。新增核心错误编号时，必须同时为两种语言补齐文本，类型检查会验证目录完整性。
 
 ## 错误分类与稳定编号
 
