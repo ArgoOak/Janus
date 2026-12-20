@@ -5,7 +5,10 @@
     "module": "NodeNext",
     "moduleResolution": "NodeNext",
     "rootDir": ".",
-    "paths": { "@janus/core": ["./packages/core/src/index.ts"] },
+    "paths": {
+      "@janus/core": ["./packages/core/src/index.ts"],
+      "@janus/reporter": ["./packages/reporter/src/index.ts"]
+    },
     "types": ["node"],
     "strict": true,
     "noUncheckedIndexedAccess": true,

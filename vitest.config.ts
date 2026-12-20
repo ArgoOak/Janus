@@ -5,6 +5,9 @@ export default defineConfig({
   resolve: {
     alias: {
       '@janus/core': fileURLToPath(new URL('./packages/core/src/index.ts', import.meta.url)),
+      '@janus/reporter': fileURLToPath(
+        new URL('./packages/reporter/src/index.ts', import.meta.url),
+      ),
     },
   },
   test: {
