@@ -125,8 +125,8 @@ const diagnostics = {
     'zh-CN': '请至少声明一种支持的事件，并删除重复项。',
   },
   [JANUS_ERRORS.invalidRequirements.code]: {
-    en: 'Use only commits, files and versions as requirements, each at most once.',
-    'zh-CN': '依赖项仅支持 commits、files 和 versions，每项最多声明一次。',
+    en: 'Use only commits, files, tree and versions as requirements, each at most once.',
+    'zh-CN': '依赖项仅支持 commits、files、tree 和 versions，每项最多声明一次。',
   },
   [JANUS_ERRORS.emptyRegistry.code]: {
     en: 'Register at least one rule before execution.',
@@ -174,6 +174,20 @@ interface Messages {
   readonly sourceFork: string;
   readonly sourceProduction: string;
   readonly sourceIntegration: string;
+  readonly titleDisabled: string;
+  readonly titleInvalid: string;
+  readonly titleType: string;
+  readonly titleTooLong: string;
+  readonly commitWarning: string;
+  readonly commitFailed: string;
+  readonly commitInvalidData: string;
+  readonly disabled: string;
+  readonly invalidFileData: string;
+  readonly sensitiveFile: string;
+  readonly conflictMarkers: string;
+  readonly pathCollision: string;
+  readonly invalidPlaceholder: string;
+  readonly releasedPlaceholder: string;
   readonly eventSkipped: string;
   readonly ruleSkipped: string;
 }
@@ -189,7 +203,12 @@ export const messages: Record<ReportLocale, Messages> = {
       `Policy failures: ${policyFailures} | Engine failures: ${engineFailures}`,
     noneRan: 'No rule ran. Check the event and rule selection.',
     columns: ['Rule', 'Status', 'Error', 'Details'],
-    facts: { commits: 'commits', files: 'files', versions: 'versions' },
+    facts: {
+      commits: 'commits',
+      files: 'files',
+      tree: 'candidate file tree',
+      versions: 'versions',
+    },
     missing: (names) => `Collect the missing data (${names.join(', ')}) and retry.`,
     passed: 'Passed',
     warning: 'Review this rule before proceeding.',
@@ -207,6 +226,29 @@ export const messages: Record<ReportLocale, Messages> = {
       'Only release/X.Y.Z or hotfix/X.Y.Z from the same repository may target production.',
     sourceIntegration:
       'Use a task branch for integration. Only the upstream production, release and hotfix branches may sync back.',
+    titleDisabled: 'Pull request title checks are disabled in the target configuration.',
+    titleInvalid:
+      'Use a single line such as type(scope)!: description. Scope and ! are optional. Use one space after the colon and remove surrounding whitespace.',
+    titleType: 'Choose a PR title type listed in messages.types in the target configuration.',
+    titleTooLong:
+      'Shorten the full PR title, including its prefix, to fit messages.titleMaxLength.',
+    commitWarning:
+      'Relaxed mode reports a warning for this check. Review commit first lines for the type(scope)!: description format and allowed types in messages.types.',
+    commitFailed:
+      'Strict mode requires every commit to start with type(scope)!: description using a type in messages.types. Scope and ! are optional.',
+    commitInvalidData:
+      'Collect the complete commit list with a message string for every entry and retry.',
+    disabled: 'This check is disabled in the target configuration.',
+    invalidFileData:
+      'Collect valid repository paths, complete changed text and the matching candidate tree with placeholder byte sizes.',
+    sensitiveFile:
+      'Remove sensitive files from the change. Check files.sensitivePaths and both sides of renames.',
+    conflictMarkers: 'Resolve merge conflict markers in the changed text before merging.',
+    pathCollision:
+      'Use consistent casing and unique names for files and directories in the candidate tree.',
+    invalidPlaceholder: 'Keep a zero-byte .gitkeep only in an otherwise empty subdirectory.',
+    releasedPlaceholder:
+      'Remove all .gitkeep files before the first release and keep them out of later changes.',
     eventSkipped: 'This rule does not apply to the event.',
     ruleSkipped: 'The rule reported that it does not apply.',
   },
@@ -220,7 +262,7 @@ export const messages: Record<ReportLocale, Messages> = {
       `策略违规 ${policyFailures} 项 | 引擎故障 ${engineFailures} 项`,
     noneRan: '没有规则实际执行，请检查事件类型和启用的规则清单。',
     columns: ['规则', '状态', '错误编号', '详情'],
-    facts: { commits: '提交记录', files: '文件清单', versions: '版本列表' },
+    facts: { commits: '提交记录', files: '文件清单', tree: '候选文件树', versions: '版本列表' },
     missing: (names) => `请补齐${names.join('、')}后重试。`,
     passed: '检查通过。',
     warning: '请在继续前复核这条规则。',
@@ -235,6 +277,23 @@ export const messages: Record<ReportLocale, Messages> = {
     sourceProduction: '生产分支仅接收同仓库的 release/X.Y.Z 或 hotfix/X.Y.Z。',
     sourceIntegration:
       '请从普通任务分支向整合分支提交 PR。只有同仓库的生产、发布和热修复分支可以同步回整合分支。',
+    titleDisabled: '目标配置已关闭 PR 标题检查。',
+    titleInvalid:
+      '请使用单行标题，如 type(scope)!: 描述。范围和 ! 可省略。英文冒号后加一个空格，范围和描述首尾不留空白。',
+    titleType: '请使用目标配置 messages.types 中允许的 PR 标题类型。',
+    titleTooLong: '请按 messages.titleMaxLength 缩短 PR 标题，前缀也计入总长度。',
+    commitWarning:
+      'Relaxed 模式下本项仅警告。请检查各提交首行是否符合 type(scope)!: 描述，并使用 messages.types 中的类型。',
+    commitFailed:
+      'Strict 模式要求每条提交首行均符合 type(scope)!: 描述，类型须在 messages.types 中。范围和 ! 可省略。',
+    commitInvalidData: '请重新获取完整提交清单，确保每条提交的 message 都是字符串。',
+    disabled: '目标配置已关闭此项检查。',
+    invalidFileData: '请核对仓库相对路径，补齐变更文本和对应候选文件树，并提供占位文件的字节数。',
+    sensitiveFile: '请移除敏感文件变更，核对 files.sensitivePaths 以及重命名前后的路径。',
+    conflictMarkers: '请清除变更文本中残留的合并冲突标记。',
+    pathCollision: '请统一文件和目录的大小写，确保候选文件树中的名称互不冲突。',
+    invalidPlaceholder: '仅在没有其他文件的子目录中保留零字节 .gitkeep。',
+    releasedPlaceholder: '首次发布前须移除所有 .gitkeep，发布后不得重新添加。',
     eventSkipped: '这条规则不适用于当前事件。',
     ruleSkipped: '规则判定当前情况不适用。',
   },

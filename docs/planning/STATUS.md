@@ -1,6 +1,6 @@
 # 当前进度
 
-**J03 · 分支治理 · In Review**
+**J04 · 提交与仓库治理 · In Review**
 
 [J00 工程初始化](milestones/J00.md)已完成。合法 PR、非法来源、长期分支直推拦截与两条规则集的必需检查均已核对。同仓库合法发布或热修复进入 master 的正向场景仍待实测。
 
@@ -8,7 +8,9 @@
 
 [J02 配置系统](milestones/J02.md) 已随 [PR #13](https://github.com/ArgoOak/Janus/pull/13) 合入 develop（`06418b7`）。
 
-[J03 分支治理](milestones/J03.md) 已完成 T001 和 T002。T003 的 Fork 身份及禁止来源测试已通过本地验收，待 PR 检查和合并。下一项为 [J04-T001 标题与长度](milestones/J04.md)。Janus 自身的 CI 仍使用内联来源校验，可复用 Action 和规则集生成器尚未交付。
+[J03 分支治理](milestones/J03.md) 已随 [PR #14](https://github.com/ArgoOak/Janus/pull/14) 合入 develop（`c15c519`）。
+
+[J04 提交与仓库治理](milestones/J04.md) 已完成 T001 和 T002，T003 文件检查已通过本地验收，待 PR 检查和合并。下一项为 [J05-T001 语义化版本与预发布顺序](milestones/J05.md)。Janus 自身的 CI 仍使用内联来源校验，可复用 Action 和规则集生成器尚未交付。
 
 每次本地提交和远程推送分别获得明确授权。执行前阅读[开发规则](../../AGENTS.md)和[测试说明](../development/testing.md)。
 

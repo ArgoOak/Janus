@@ -3,16 +3,10 @@ import {
   resolveConfig,
   type AuthorizedInputs,
   type ConfigReader,
-  type ResolvedConfig,
 } from '@janus/config';
-import {
-  executeRules,
-  JANUS_ERRORS,
-  RuleRegistry,
-  type PullRequestEvent,
-  type Rule,
-} from '@janus/core';
+import { executeRules, JANUS_ERRORS, RuleRegistry, type PullRequestEvent } from '@janus/core';
 import { renderReports } from '@janus/reporter';
+import { sensitivePathRule } from '@janus/rules';
 import { describe, expect, it, vi } from 'vitest';
 
 const path = '.github/janus.yml';
@@ -35,24 +29,10 @@ files:
   sensitivePaths: [${path}]`;
 const relaxedFile = 'version: 1\nfiles: { sensitivePaths: [] }';
 
-// A test-only rule makes the effective configuration observable in both reports.
 function pipeline() {
   const read = vi.fn<ConfigReader>();
-  const evaluate = vi.fn<Rule<ResolvedConfig>['evaluate']>(({ config, facts }) => {
-    const match = facts?.files?.find((file) => config.files.sensitivePaths.includes(file.path));
-    return match
-      ? { status: 'failed', reason: 'sample.sensitiveFile', actual: match.path }
-      : { status: 'passed' };
-  });
-  const registry = new RuleRegistry<ResolvedConfig>([
-    {
-      id: 'JANUS-REPO-001',
-      name: 'Sample sensitive file check',
-      events: ['pull_request'],
-      requires: ['files'],
-      evaluate,
-    },
-  ]);
+  const evaluate = vi.fn(sensitivePathRule.evaluate);
+  const registry = new RuleRegistry([{ ...sensitivePathRule, evaluate }]);
   async function run(pr: PullRequestEvent, inputs: AuthorizedInputs = {}) {
     const config = resolveConfig(await loadTargetConfig(pr, read), inputs);
     const results = executeRules(registry, { event: pr, config, facts: { files: [{ path }] } });

@@ -42,10 +42,32 @@ export type JanusEvent =
       readonly version: string;
     };
 
+/** A changed path. Only a confirmed binary or removal may omit text during conflict checks. */
+export interface FileChange {
+  readonly path: string;
+  readonly previousPath?: string;
+  readonly kind?: 'text' | 'binary' | 'removed';
+  /** Complete candidate text, never a truncated patch. */
+  readonly content?: string;
+}
+
+/** A tracked leaf in the complete candidate tree. Placeholder sizes are required in bytes. */
+export interface TreeEntry {
+  readonly path: string;
+  readonly size?: number;
+}
+
+/** Validate repository-relative file paths without resolving or rewriting segments. */
+export function isRepositoryPath(path: unknown): path is string {
+  if (typeof path !== 'string' || /^[a-z]:/i.test(path) || /[\\\p{Cc}]/u.test(path)) return false;
+  return path.split('/').every((part) => part !== '' && part !== '.' && part !== '..');
+}
+
 /** Omitted collections are unknown. An empty collection means no items were found. */
 export interface JanusFacts {
   readonly commits?: readonly { readonly sha: string; readonly message: string }[];
-  readonly files?: readonly { readonly path: string; readonly previousPath?: string }[];
+  readonly files?: readonly FileChange[];
+  readonly tree?: readonly TreeEntry[];
   readonly versions?: readonly string[];
 }
 

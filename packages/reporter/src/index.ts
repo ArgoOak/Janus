@@ -16,7 +16,12 @@ export interface Reports {
   readonly markdown: string;
 }
 
-const factNames = ['commits', 'files', 'versions'] as const satisfies readonly (keyof JanusFacts)[];
+const factNames = [
+  'commits',
+  'files',
+  'tree',
+  'versions',
+] as const satisfies readonly (keyof JanusFacts)[];
 
 /** Only render validated identifiers and fixed text. Rule payloads may contain private input. */
 function detail(result: RuleResult, locale: ReportLocale): string {
@@ -57,7 +62,50 @@ function detail(result: RuleResult, locale: ReportLocale): string {
       }
     }
   }
+  if (result.id === 'JANUS-PR-001') {
+    if (result.status === 'skipped' && result.reason === 'pullRequestTitle.disabled') {
+      return text.titleDisabled;
+    }
+    if (result.status === 'failed') {
+      switch (result.reason) {
+        case 'pullRequestTitle.invalid':
+          return text.titleInvalid;
+        case 'pullRequestTitle.type':
+          return text.titleType;
+        case 'pullRequestTitle.tooLong':
+          return text.titleTooLong;
+      }
+    }
+  }
+  if (result.id === 'JANUS-COMMIT-001') {
+    if (result.status === 'failed' && result.reason === 'commitMessage.invalidData') {
+      return text.commitInvalidData;
+    }
+    if (
+      (result.status === 'warning' || result.status === 'failed') &&
+      result.reason === 'commitMessage.invalid'
+    ) {
+      return result.status === 'warning' ? text.commitWarning : text.commitFailed;
+    }
+  }
+  if (result.status === 'failed' && result.id.startsWith('JANUS-REPO-')) {
+    switch (result.reason) {
+      case 'files.invalidData':
+        return text.invalidFileData;
+      case 'files.sensitive':
+        return text.sensitiveFile;
+      case 'files.conflict':
+        return text.conflictMarkers;
+      case 'files.collision':
+        return text.pathCollision;
+      case 'files.placeholder':
+        return text.invalidPlaceholder;
+      case 'files.released':
+        return text.releasedPlaceholder;
+    }
+  }
   if (result.status === 'skipped') {
+    if (result.reason === 'executor.disabled') return text.disabled;
     return result.reason === 'executor.eventNotApplicable' ? text.eventSkipped : text.ruleSkipped;
   }
   return text[result.status];

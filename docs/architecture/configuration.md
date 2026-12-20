@@ -119,3 +119,17 @@ Minimal 保留 `Relaxed` 作为提交模式，只有显式启用 `checks.commitM
 例如，文件只设置 `branches.production: develop` 时，默认整合分支仍为 `develop`，触发 012。选择 Minimal 后同时关闭 `branchName` 和 `pullRequestSource` 会触发 018。只关闭其中一项仍允许执行另一项。
 
 生成规则文件时以一份策略定义为准，区分个人与组织的权限主体。核对规则与已配置的分支名称、检查名称及来源，发现冲突时停止。
+
+## 敏感路径
+
+[文件检查](rule-engine.md#a07-文件检查)默认保护任意目录下的 `.env`、`.env.*`（`.env.example` 除外），以及以 `.pem`、`.key`、`.p12` 或 `.pfx` 结尾的文件。允许删除这些内置敏感文件以便清理。检查依据路径，无法判断普通文件内容是否含凭据。
+
+在目标配置中可增加受保护文件和目录。路径按 NFC 和小写形式比较。目录以 `/` 结尾，覆盖所有后代。文件名精确匹配，不展开通配符。额外配置的路径在删除时也受保护，重命名前后的路径都会检查。空列表只清空额外配置。
+
+```yaml
+version: 1
+files:
+  sensitivePaths:
+    - private/
+    - config/local.json
+```

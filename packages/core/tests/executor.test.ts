@@ -79,6 +79,50 @@ describe('execution plan', () => {
 });
 
 describe('event and fact checks', () => {
+  it('checks the event and trusted configuration before requiring data or evaluating', () => {
+    const isEnabled = vi.fn((config: Config) => config.strict);
+    const evaluate = vi.fn(third.evaluate);
+    const registry = new RuleRegistry<Config>([{ ...third, isEnabled, evaluate }]);
+    expect(isEnabled).not.toHaveBeenCalled();
+    const branch = {
+      kind: 'branch',
+      source: input.event.target,
+      target: input.event.target,
+    } as const;
+    expect(executeRules(registry, { ...input, event: branch })[0]).toMatchObject({
+      reason: 'executor.eventNotApplicable',
+    });
+    expect(isEnabled).not.toHaveBeenCalled();
+    const disabled = { strict: false };
+    expect(executeRules(registry, { ...input, config: disabled })).toEqual([
+      { id: third.id, status: 'skipped', reason: 'executor.disabled' },
+    ]);
+    expect(isEnabled).toHaveBeenCalledWith(disabled);
+    expect(executeRules(registry, input)[0]).toMatchObject({ reason: 'executor.missingFacts' });
+    expect(evaluate).not.toHaveBeenCalled();
+    expect(executeRules(registry, { ...input, facts: { files: [] } })[0]?.status).toBe('passed');
+    expect(evaluate).toHaveBeenCalledOnce();
+  });
+
+  it('blocks invalid or throwing enablement checks and continues with other rules', () => {
+    const registry = new RuleRegistry<Config>([
+      { ...first, isEnabled: () => 'false' as unknown as boolean },
+      {
+        ...second,
+        isEnabled: () => {
+          throw new Error('private');
+        },
+      },
+      { ...third, isEnabled: () => Promise.reject(new Error('async')) as unknown as boolean },
+      { ...first, id: 'JANUS-PR-003' },
+    ]);
+    expect(executeRules(registry, input)).toMatchObject([
+      { status: 'failed', reason: 'executor.invalidDecision' },
+      { status: 'failed', reason: 'executor.exception' },
+      { status: 'failed', reason: 'executor.invalidDecision' },
+      { status: 'passed' },
+    ]);
+  });
   it('skips non-applicable rules before reading their required facts', () => {
     const evaluate = vi.fn(third.evaluate);
     const registry = new RuleRegistry<Config>([{ ...third, events: ['release'], evaluate }]);

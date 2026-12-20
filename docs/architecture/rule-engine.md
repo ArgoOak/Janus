@@ -15,7 +15,7 @@
 
 `target` 固定可信仓库、分支及提交 SHA。分支名省略 `refs/heads/`。标签指向的提交单独记录，便于与可信目标比较。同一托管服务内，`getPullRequestOrigin` 只比较来源与目标的仓库 ID。ID 用无前导零的正十进制字符串表示，禁止先转为浮点数。无效 ID 抛出 `JanusError`，仓库名称仅供显示。
 
-`facts` 可按需提供提交、变更文件及已有版本。缺失字段表示未知，空数组表示已收集且结果为空。分页不完整时不得将部分数据标作完整集合。需要该事实的规则必须在缺失时阻断。
+`facts` 可按需提供提交、变更文件、候选文件树及已有版本。缺失字段表示未知，空数组表示已收集且结果为空。分页不完整时不得将部分数据标作完整集合。需要该事实的规则必须在缺失时阻断。
 
 ## 规则注册表
 
@@ -25,7 +25,7 @@
 
 - `get(id)` 查找已注册的规则。未找到时返回 `undefined`，调用方须将配置中引用的未知编号视为错误。
 - `list()` 按登记顺序列出规则，`list('pull_request')` 等调用按事件筛选。结果列表与内部存储分离，规则元数据及其数组在登记时复制并冻结。
-- `events` 声明适用事件，`requires` 声明必需事实。登记和查询都不会调用 `evaluate`。判断函数同步返回 `RuleDecision`，警告、失败与跳过必须提供原因键。规则编号由注册表保存，判断函数无需重复返回。
+- `events` 声明适用事件，`requires` 声明必需事实。可选的 `isEnabled(config)` 只接收可信配置，在事件匹配后、检查必需事实前执行，必须同步返回布尔值。登记和查询都不会调用 `evaluate`。判断函数同步返回 `RuleDecision`，警告、失败与跳过必须提供原因键。规则编号由注册表保存，判断函数无需重复返回。
 
 ## 规则执行与结果
 
@@ -36,6 +36,8 @@
 | 场景                       | 单条规则的结果                                                                                |
 | -------------------------- | --------------------------------------------------------------------------------------------- |
 | 事件不适用                 | `skipped`，原因为 `executor.eventNotApplicable`。不检查该规则的必需事实。                     |
+| 规则开关关闭               | `skipped`，原因为 `executor.disabled`。不读取必需事实，不调用判断函数。                       |
+| 开关返回非布尔值或抛出异常 | 分别以 `executor.invalidDecision` 或 `executor.exception` 阻断，其他规则继续执行。            |
 | 必需集合缺失或类型错误     | `failed`，原因为 `executor.missingFacts`。`missingFacts` 列出全部缺失项，空数组视为已收集。   |
 | 规则同步返回有效判断       | 保留 `passed`、`failed`、`warning` 或 `skipped`。规则只能在明确不适用时主动跳过，并给出原因。 |
 | 判断格式无效或返回 Promise | `failed`，原因为 `executor.invalidDecision`。                                                 |
@@ -74,6 +76,49 @@
 `getPullRequestOrigin` 比较两个仓库的 ID。ID 缺失或无效时返回失败，报告给出修复提示。不能用仓库显示名、分支名或 SHA 推断同仓库身份。目标不在两个长期分支中时一律拒绝。
 
 A02 与 A01 共用来源分类。即使关闭 A01，版本号格式错误或额外嵌套的分支也不属于允许的来源。全名长度由 A01 检查。关闭 `checks.pullRequestSource` 时 A02 跳过，单独通过 A01 只表示名称合规。这些检查不验证分支的创建起点，也不授予 GitHub 合并权限。
+
+## A03 PR 标题检查
+
+`@janus/rules` 导出 `pullRequestTitleRule`（`JANUS-PR-001`），只检查 `pull_request` 事件的 `title`。标题格式为 `类型(范围)!: 描述`，例如 `fix: 修复搜索`、`feat(api)!: replace the response format`。
+
+- 类型按目标配置 `messages.types` 精确匹配，仓库自定义列表整体替换默认值。
+- 范围可省略。提供时使用一对英文圆括号，内容非空，不嵌套括号。破坏性变更标记 `!` 可独立使用，位置紧邻英文冒号之前。
+- 英文冒号后留一个半角空格。标题必须是单行文本，不允许控制字符。范围和描述不能带首尾空白，也不能只含空白或 Unicode 格式字符。
+- 按 Unicode 码点统计完整标题，类型、范围、标记、分隔符和描述均计入 `messages.titleMaxLength`，默认上限为 100。
+
+关闭 `checks.pullRequestTitle` 时规则跳过。启用后，格式错误、类型不在允许列表内、超长分别返回 `pullRequestTitle.invalid`、`pullRequestTitle.type`、`pullRequestTitle.tooLong`。三者均阻断，提交信息的 `Relaxed` 模式不改变标题判定。两种语言的报告只使用固定提示，不回显标题原文。
+
+## A04 提交信息检查
+
+`@janus/rules` 导出 `commitMessageRule`（`JANUS-COMMIT-001`），适用于 `pull_request`。通过 `executeRules` 运行，执行器先检查目标配置中的 `checks.commitMessage`。Minimal 默认关闭，不需要收集提交清单。
+
+启用时提供完整的 `facts.commits`。每项包含 `sha` 和 `message`。规则逐条读取首行，以 LF 或 CRLF 分隔，沿用 A03 的格式和 `messages.types`，不套用 PR 专属的 `messages.titleMaxLength`。正文和尾注不参与检查。空首行不会被后续正文替代，合并提交、fixup 和 squash 提交也按同一格式检查。
+
+| 输入                                   | Relaxed | Strict |
+| -------------------------------------- | ------- | ------ |
+| 所有首行合规，或确认已收集且清单为空   | 通过    | 通过   |
+| 存在格式或类型违规                     | 警告    | 失败   |
+| 清单缺失、类型错误或条目缺少字符串消息 | 失败    | 失败   |
+
+每批提交只产生一个结果。首行违规使用 `commitMessage.invalid`，`actual` 为违规数的十进制字符串，`expected` 为 `0`。报告不回显原始消息或提交 SHA。清单缺失或类型错误时执行器返回 `executor.missingFacts`。条目不可读时规则返回 `commitMessage.invalidData`。警告不能抵消其他检查的失败。
+
+## A07 文件检查
+
+`@janus/rules` 导出 `fileRules`。使用 `new RuleRegistry([...fileRules])` 一次登记四条规则。它们只处理 PR，共用可信目标配置中的 `checks.files` 开关。每条规则独立报告结果，路径、文件内容和冲突标签不会进入报告。
+
+| 规则                                    | 依赖           | 处理方式                                                                                                                                           |
+| --------------------------------------- | -------------- | -------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `JANUS-REPO-001` · `sensitivePathRule`  | files          | 检查内置敏感文件和[配置的敏感路径](configuration.md#敏感路径)。重命名时同时检查新旧路径。                                                          |
+| `JANUS-REPO-002` · `conflictMarkerRule` | files          | 扫描完整候选文本。行首连续至少七个同类的 `<`、`>` 或 `\|` 后接空格、制表符或行尾时阻断。兼容 BOM 和 CRLF。单独的等号行可用作 Markdown 标题下划线。 |
+| `JANUS-REPO-003` · `pathCaseRule`       | files、tree    | 核对变更路径与树的一致性，逐段检查同名文件、目录拼写和文件与目录冲突。仅修改大小写且旧路径已消失时允许。                                           |
+| `JANUS-REPO-004` · `placeholderRule`    | tree、versions | 仅允许首次发布前在空子目录中使用零字节 `.gitkeep`。真实文件或子目录占位都会使上级占位失效。有已发布版本（含预发布）后禁止占位。                    |
+
+### 适配器输入
+
+- `facts.files` 是完整变更清单。每项提供仓库相对路径 `path`，重命名还需 `previousPath`。文本提供完整的 `content`，`kind` 可省略或为 `text`。已确认的二进制或删除项分别使用 `binary`、`removed`，不传文本。不允许用差异片段代替全文。
+- `facts.tree` 列出候选提交下全部受跟踪文件（含未修改文件），不单列目录。每项包含 `path`，占位文件还需要字节数 `size`。路径比较使用 Unicode NFC 和小写形式，保留原始拼写用于冲突判断。
+- `facts.versions` 列出已有发布版本。首次发布前传已核实的空数组。首次发布候选本身的占位清理还需由 [J05](../planning/milestones/J05.md) 发布检查把关。
+- 路径不能使用绝对路径、反斜杠、控制字符、空段或点路径段。缺少必需集合时执行器阻断。适配器发现读取失败、清单截断或分页不全时须报告缺失，不得伪装成空集合或二进制文件。规则不自行读取文件或执行候选代码。
 
 ## 结果聚合
 
