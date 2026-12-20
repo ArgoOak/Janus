@@ -16,7 +16,7 @@
 
 [J06 Actions 集成](milestones/J06.md) 已随 [PR #17](https://github.com/ArgoOak/Janus/pull/17) 合入 develop（`2b693d9`）。9 项云端检查通过。真实 Fork、取消及版本事件的验收见 [J08](milestones/J08.md)。
 
-[J07 Rulesets](milestones/J07.md) 的 T001 已提交（`c524826`）。T002 已生成两套共 18 份默认禁用的 JSON。下一项为 T003 结构、目标、权限与差异校验。尚未导入或更改线上规则。
+[J07 Rulesets](milestones/J07.md) 的 T001、T002 已提交（`c524826`、`5cc010b`）。T003 已将两套 JSON 的只读校验接入本地检查及 CI。下一项为 T004 导入指南及配置示例。尚未导入或更改线上规则。
 
 每次本地提交和远程推送分别获得明确授权。执行前阅读[开发规则](../../AGENTS.md)和[测试说明](../development/testing.md)。
 

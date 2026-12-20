@@ -1,14 +1,15 @@
 # 测试与质量
 
-| 命令                  | 目的                                      |
-| --------------------- | ----------------------------------------- |
-| npm run lint          | 检查源代码及类型相关规则，警告也阻断      |
-| npm run format:check  | 只读检查格式，主动整理使用 npm run format |
-| npm run typecheck     | 严格 TypeScript 检查，不生成文件          |
-| npm run check:actions | 只读核验八份产物、工作流和 Action 引用    |
-| npm test              | Vitest 与 V8 行覆盖率，零测试失败         |
-| npm run build         | 构建内部工作区和八个独立 Action           |
-| npm run check         | 按顺序执行以上六项                        |
+| 命令                   | 目的                                      |
+| ---------------------- | ----------------------------------------- |
+| npm run lint           | 检查源代码及类型相关规则，警告也阻断      |
+| npm run format:check   | 只读检查格式，主动整理使用 npm run format |
+| npm run typecheck      | 严格 TypeScript 检查，不生成文件          |
+| npm run check:actions  | 只读核验八份产物、工作流和 Action 引用    |
+| npm run check:rulesets | 核对两套规则文件、引用目标和权限          |
+| npm test               | Vitest 与 V8 行覆盖率，零测试失败         |
+| npm run build          | 构建内部工作区和八个独立 Action           |
+| npm run check          | 按顺序执行以上七项                        |
 
 ### 打包与固定引用
 
@@ -25,6 +26,8 @@ CI 只让 `build` 作业检出完整历史。在运行构建前先按 SHA-256 �
 运行 `npx --no-install vitest run tests/integration/ruleset-policy.test.ts`。使用合成身份分别检查个人与组织仓库的目标、例外名单、检查来源和合并方式。拒绝无法解析或扩大的授权输入。该测试不使用凭据，不读写线上规则集。
 
 执行 `npm run generate:rulesets` 编译配置依赖并离线生成 18 份规则文件。该命令先解析两个作用域，检查所有输出位置，最后写入内容有变化的文件。连续运行时第二次应显示 `Files changed: 0`。运行 `npx --no-install vitest run tests/integration/generate-rulesets.test.ts` 覆盖重复生成、目标隔离、错误输入及写入前检查。生成命令不会导入或启用规则。
+
+运行 `npm run check:rulesets` 时先编译内部依赖，再从输入重算规则，逐项核对文件清单、结构、引用目标、权限、检查来源和规范化字节。不会修复或删除规则文件。额外的 JSON、权限扩大和仅有空白差异的文件均会阻断构建。排查时先检查输入与策略，确认属于预期修改后才重新生成。CI 的 `build` 作业在工作区构建前运行同一命令。使用 `npx --no-install vitest run tests/integration/check-rulesets.test.ts` 复核失败用例和工作流接线。
 
 ### 工作流调用与汇总
 

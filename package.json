@@ -27,8 +27,9 @@
     "build:actions": "node scripts/build-actions.mjs",
     "build:ruleset-deps": "npm run build --workspace @janus/core --workspace @janus/config",
     "generate:rulesets": "npm run build:ruleset-deps && node scripts/generate-rulesets.ts",
+    "check:rulesets": "npm run build:ruleset-deps && node scripts/check-rulesets.ts",
     "check:actions": "node scripts/build-actions.mjs --check && node scripts/check-workflows.ts",
-    "check": "npm run lint && npm run format:check && npm run typecheck && npm run check:actions && npm test && npm run build"
+    "check": "npm run lint && npm run format:check && npm run typecheck && npm run check:actions && npm run check:rulesets && npm test && npm run build"
   },
   "devDependencies": {
     "@eslint/js": "10.0.1",
