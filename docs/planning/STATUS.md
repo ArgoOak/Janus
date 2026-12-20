@@ -18,7 +18,7 @@
 
 [J07 Rulesets](milestones/J07.md) 已随 [PR #18](https://github.com/ArgoOak/Janus/pull/18) 合入 develop（`abbcc36`）。[双语导入指南](../guides/rulesets.zh-CN.md)、配置示例与 18 份默认禁用的 JSON 已合入。
 
-[J08 自身治理验收](milestones/J08.md) 已核对 PR #18 的成功与取消运行。九条规则已启用，两个长期分支各要求三项检查，仓库所有者已核对绕过名单。下一项为 T003，验证允许与拒绝场景。
+[J08 自身治理验收](milestones/J08.md) 已核对 PR #18 的成功与取消运行。九条规则已启用，两个长期分支各要求三项检查，仓库所有者已核对绕过名单。已串联验证来源、治理和工程质量三项检查。线上证据与待测场景按任务单独记录。下一项为 T004，演练规则恢复。
 
 每次本地提交和远程推送分别获得明确授权。执行前阅读[开发规则](../../AGENTS.md)和[测试说明](../development/testing.md)。
 
