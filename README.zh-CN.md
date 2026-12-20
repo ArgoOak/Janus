@@ -2,9 +2,13 @@
 
 [English](README.md) · [文档地图](docs/README.md) · [参与开发](CONTRIBUTING.md) · [安全反馈](SECURITY.md)
 
-Janus 用于在多个 GitHub 仓库之间复用分支和标签保护策略。计划提供可导入的 Ruleset JSON、独立 Action 和可复用工作流。Janus 自身也将使用同一套规则。
+Janus 用于在多个 GitHub 仓库之间复用分支和标签保护策略。提供可导入的 Ruleset JSON、独立 Action 和可复用工作流。Janus 已在自身 PR 中使用这些检查。
 
 **J07 · Rulesets。** 使用 `@janus/rules` 在本地检查分支名、PR 来源、标题、提交信息、文件、发布版本、附注标签和发布条件。`@janus/config` 已定义[配置类型](docs/architecture/configuration.md)。[v1 JSON Schema](schemas/janus.schema.json) 描述仓库配置文件的结构。使用 `parseConfigYaml(text)` 校验不超过 64 KiB 的单份 YAML 1.2 文档，返回文件中指定的配置。使用 `resolveConfig` 应用默认值和预设。内部 GitHub 适配器只执行读取操作。内部包 `@janus/core` 负责执行规则和汇总结果，`@janus/reporter` 将同一批结果渲染为控制台文本和 Markdown 报告。独立 Action 和复用工作流已可在本地审阅，尚未发布。[共享策略](docs/architecture/configuration.md#规则集与授权主体)已在内存中定义个人与组织仓库的九条规则集，已生成[个人](rulesets/personal)与[组织](rulesets/organization)两套 JSON，默认禁用，指定用户为 Vestigor。复用前先核对并替换[用户与应用绑定](configs/ruleset-bindings.yml)，再执行 `npm run generate:rulesets`。此命令仅写入本地文件。
+
+## 导入仓库规则
+
+按[导入与恢复指南](docs/guides/rulesets.zh-CN.md)操作。[离线示例](examples/rulesets)演示如何自定义生产分支、标签前缀和发布负责人。使用 `npm run check:rulesets` 只读核对全部 18 份本地规则文件。
 
 ## 在本机验证
 

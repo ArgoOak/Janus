@@ -29,6 +29,8 @@ CI 只让 `build` 作业检出完整历史。在运行构建前先按 SHA-256 �
 
 运行 `npm run check:rulesets` 时先编译内部依赖，再从输入重算规则，逐项核对文件清单、结构、引用目标、权限、检查来源和规范化字节。不会修复或删除规则文件。额外的 JSON、权限扩大和仅有空白差异的文件均会阻断构建。排查时先检查输入与策略，确认属于预期修改后才重新生成。CI 的 `build` 作业在工作区构建前运行同一命令。使用 `npx --no-install vitest run tests/integration/check-rulesets.test.ts` 复核失败用例和工作流接线。
 
+运行 `npx --no-install vitest run tests/integration/ruleset-example.test.ts` 执行[导入指南](../guides/rulesets.zh-CN.md)的配置示例。示例只在内存中渲染，不能将合成 ID 用于实际授权。
+
 ### 工作流调用与汇总
 
 PR 按以下顺序运行。前两步不检出候选代码。
