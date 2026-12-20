@@ -20,7 +20,7 @@
 
 [J08 自身治理验收](milestones/J08.md) 已核对 PR #18 的成功与取消运行。九条规则已启用，两个长期分支各要求三项检查，仓库所有者已核对绕过名单。已串联验证来源、治理和工程质量三项检查。线上证据与待测场景按任务单独记录。离线恢复演练完成。[PR #19](https://github.com/ArgoOak/Janus/pull/19) 九项检查通过并合入 develop（`7a1e10e`），绕过明细仍待核对。
 
-[J09 首次发布](milestones/J09.md) 已提供三种预设的[双语接入示例](../../examples/pull-request/README.zh-CN.md)。下一项为首发清理与许可核验，尚未发布版本。
+[J09 首次发布](milestones/J09.md) 已提供三种预设的[双语接入示例](../../examples/pull-request/README.zh-CN.md)。已检查源码占位、工作区许可和八份 Action 的[第三方声明](../../THIRD_PARTY_NOTICES.md)。下一项为 Alpha 集成。尚未创建发布分支或发布版本。
 
 每次本地提交和远程推送分别获得明确授权。执行前阅读[开发规则](../../AGENTS.md)和[测试说明](../development/testing.md)。
 

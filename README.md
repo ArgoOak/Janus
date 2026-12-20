@@ -307,4 +307,4 @@ Downstream jobs should declare `needs: policy` and require `needs.policy.result 
 
 Read the [task list](docs/planning/TASKS.md). Start a branch such as `docs/getting-started` from `develop` in your fork and submit a PR to `develop`. Only same-repository release and hotfix branches may target `master`.
 
-[MIT License](LICENSE) · [Changelog](CHANGELOG.md)
+[MIT License](LICENSE) · [Third-party notices](THIRD_PARTY_NOTICES.md) · [Changelog](CHANGELOG.md)

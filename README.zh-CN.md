@@ -301,4 +301,4 @@ jobs:
 
 查阅[任务索引](docs/planning/TASKS.md)，在自己的 Fork 中从 `develop` 创建 `docs/getting-started` 等任务分支，向上游 `develop` 提交 PR。仅上游发布和热修复分支可以向 `master` 提交 PR。
 
-[MIT 许可证](LICENSE) · [变更日志](CHANGELOG.md)
+[MIT 许可证](LICENSE) · [第三方许可](THIRD_PARTY_NOTICES.md) · [变更日志](CHANGELOG.md)
