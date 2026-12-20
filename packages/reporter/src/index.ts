@@ -88,7 +88,10 @@ function detail(result: RuleResult, locale: ReportLocale): string {
       return result.status === 'warning' ? text.commitWarning : text.commitFailed;
     }
   }
-  if (result.id === 'JANUS-VERSION-001' && result.status === 'failed') {
+  if (
+    (result.id === 'JANUS-VERSION-001' || result.id === 'JANUS-TAG-001') &&
+    result.status === 'failed'
+  ) {
     switch (result.reason) {
       case 'version.prefix':
         return text.versionPrefix;
@@ -96,6 +99,24 @@ function detail(result: RuleResult, locale: ReportLocale): string {
         return text.versionInvalid;
       case 'version.mismatch':
         return text.versionMismatch;
+    }
+  }
+  if (result.id === 'JANUS-TAG-001' && result.status === 'failed') {
+    switch (result.reason) {
+      case 'tag.annotation':
+        return text.tagAnnotation;
+      case 'tag.production':
+        return text.tagProduction;
+      case 'tag.prerelease':
+        return text.tagPrerelease;
+      case 'tag.invalidSha':
+        return text.tagInvalidSha;
+      case 'tag.commit':
+        return text.tagCommit;
+    }
+  }
+  if (result.id === 'JANUS-VERSION-001' && result.status === 'failed') {
+    switch (result.reason) {
       case 'version.history':
         return text.versionHistory;
       case 'version.duplicate':

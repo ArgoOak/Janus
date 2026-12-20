@@ -1,5 +1,5 @@
 import type { ResolvedConfig } from '@janus/config';
-import type { Rule } from '@janus/core';
+import type { JanusEvent, Rule } from '@janus/core';
 
 const pattern =
   /^((?:0|[1-9][0-9]*)\.(?:0|[1-9][0-9]*))\.(0|[1-9][0-9]*)(?:-(alpha|beta|rc)\.([1-9][0-9]*))?$/;
@@ -14,6 +14,20 @@ export function parseVersion(value: unknown) {
 }
 
 type Version = NonNullable<ReturnType<typeof parseVersion>>;
+
+/** A05 and A06 must agree on the candidate even when only one rule is enabled. */
+export function readCandidate(
+  event: Extract<JanusEvent, { kind: 'tag' | 'release' }>,
+  prefix: string,
+): Version | 'version.prefix' | 'version.invalid' | 'version.mismatch' {
+  const name = event.tag?.name;
+  if (typeof name !== 'string' || !name.startsWith(prefix)) return 'version.prefix';
+  const value = name.slice(prefix.length);
+  const candidate = parseVersion(value);
+  if (!candidate) return 'version.invalid';
+  if (event.kind === 'release' && event.version !== value) return 'version.mismatch';
+  return candidate;
+}
 
 // Canonical decimal strings have no leading zeros.
 function compareDigits(left: string, right: string) {
@@ -38,15 +52,8 @@ export const versionRule: Rule<ResolvedConfig> = {
   evaluate({ event, config, facts }) {
     if (event.kind !== 'tag' && event.kind !== 'release')
       return { status: 'skipped', reason: 'executor.eventNotApplicable' };
-    const { prefix } = config.tags;
-    const name = event.tag?.name;
-    if (typeof name !== 'string' || !name.startsWith(prefix))
-      return { status: 'failed', reason: 'version.prefix' };
-    const value = name.slice(prefix.length);
-    const candidate = parseVersion(value);
-    if (!candidate) return { status: 'failed', reason: 'version.invalid' };
-    if (event.kind === 'release' && event.version !== value)
-      return { status: 'failed', reason: 'version.mismatch' };
+    const candidate = readCandidate(event, config.tags.prefix);
+    if (typeof candidate === 'string') return { status: 'failed', reason: candidate };
 
     if (!facts?.versions) return { status: 'failed', reason: 'version.history' };
     // History may arrive in any order. Prefer a duplicate over a generic regression.

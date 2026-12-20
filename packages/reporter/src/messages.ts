@@ -187,6 +187,11 @@ interface Messages {
   readonly versionHistory: string;
   readonly versionDuplicate: string;
   readonly versionRegression: string;
+  readonly tagAnnotation: string;
+  readonly tagProduction: string;
+  readonly tagPrerelease: string;
+  readonly tagInvalidSha: string;
+  readonly tagCommit: string;
   readonly disabled: string;
   readonly invalidFileData: string;
   readonly sensitiveFile: string;
@@ -253,6 +258,15 @@ export const messages: Record<ReportLocale, Messages> = {
     versionDuplicate: 'This version already exists. Choose an unused version on the release line.',
     versionRegression:
       'Choose a higher patch, stage or sequence on this major.minor line. Stages advance from alpha to beta to rc to stable.',
+    tagAnnotation: 'Use an annotated tag and verify its object type before resolving the commit.',
+    tagProduction:
+      'Verify the stable tag against the pinned release commit on branches.production.',
+    tagPrerelease:
+      'Verify the prerelease tag against release/X.Y.Z for the same version without the prerelease suffix.',
+    tagInvalidSha:
+      'Provide complete nonzero 40- or 64-digit hexadecimal commit IDs for both the target and the resolved tag.',
+    tagCommit:
+      'The resolved tag commit differs from the trusted target. Check the pinned commit and the tag resolution before publishing.',
     disabled: 'This check is disabled in the target configuration.',
     invalidFileData:
       'Collect valid repository paths, complete changed text and the matching candidate tree with placeholder byte sizes.',
@@ -310,6 +324,12 @@ export const messages: Record<ReportLocale, Messages> = {
     versionDuplicate: '该版本已存在，请在当前版本线上选择未使用的新版本。',
     versionRegression:
       '请在同一主次版本线上提高补丁号、阶段或序号。阶段顺序为 alpha、beta、rc、正式版。',
+    tagAnnotation: '请使用附注标签，解析提交前先核实标签对象类型。',
+    tagProduction: '请使用 branches.production 指定的生产分支及其已核定的发布提交核对正式标签。',
+    tagPrerelease: '请使用同版本的 release/X.Y.Z 分支核对预发布标签，分支名不带预发布后缀。',
+    tagInvalidSha:
+      '请为可信目标和解引用后的标签提供完整的提交 ID，使用 40 或 64 位十六进制，不能全为零。',
+    tagCommit: '标签指向的提交与可信目标不一致。发布前请核对固定的目标提交和标签解引用结果。',
     disabled: '目标配置已关闭此项检查。',
     invalidFileData: '请核对仓库相对路径，补齐变更文本和对应候选文件树，并提供占位文件的字节数。',
     sensitiveFile: '请移除敏感文件变更，核对 files.sensitivePaths 以及重命名前后的路径。',

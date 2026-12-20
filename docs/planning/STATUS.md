@@ -12,7 +12,7 @@
 
 [J04 提交与仓库治理](milestones/J04.md) 已随 [PR #15](https://github.com/ArgoOak/Janus/pull/15) 合入 develop（`f5e4866`）。
 
-[J05 版本与发布治理](milestones/J05.md) 的 T001 已实现候选版本格式和版本线递增检查，待提交。下一项为 T002 附注标签、来源和提交校验。Janus 自身的 CI 仍使用内联来源校验，可复用 Action 和规则集生成器尚未交付。
+[J05 版本与发布治理](milestones/J05.md) 已完成 T001。T002 已实现附注标签、来源和提交校验，待提交。下一项为 T003 发布清单及结果聚合。Janus 自身的 CI 仍使用内联来源校验，可复用 Action 和规则集生成器尚未交付。
 
 每次本地提交和远程推送分别获得明确授权。执行前阅读[开发规则](../../AGENTS.md)和[测试说明](../development/testing.md)。
 
