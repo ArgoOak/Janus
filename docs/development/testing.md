@@ -11,9 +11,13 @@
 
 PR 先运行目标分支对应的 `janus-branch-policy-master` 或 `janus-branch-policy-develop`。该作业只读事件字段，不检出代码、不安装依赖。通过后并行运行五项检查，构建作业还导入核心包和报告包的编译结果并生成样例报告。失败时跳过整个矩阵，保留 `janus-quality` 汇总作业明确报告失败。PR 要求来源和矩阵同时成功。手动触发及 master 推送没有 PR 来源，直接运行矩阵并汇总。
 
-`tests/integration/branch-policy.test.ts` 解析实际工作流，核对作业依赖并用合成事件字段执行内联脚本。运行 `actionlint .github/workflows/ci.yml` 检查工作流语法。实际调度、必需检查和合并按钮需按[启用步骤](bootstrap.md#pr-来源校验)在 GitHub 验证。
+`tests/integration/branch-policy.test.ts` 解析实际工作流，核对作业依赖并用合成事件字段执行内联脚本。每个来源用例同时运行默认配置下的 A01、A02，要求两条规则均执行、无引擎错误，且汇总结论与脚本退出状态及用例预期一致。此对照仅覆盖 Janus 默认策略。
 
-行覆盖率目标为整体 90%，核心、规则和配置各 95%，适配器及报告模块各 85%。当前已设置整体、核心、配置和报告模块阈值。J00 校验版本、npm 发布边界和本地 Markdown 链接。后续增加规则正反例、事件契约、回归、JSON 及真实仓库验收。模拟结果与云端执行分开记录。
+用 `npx --no-install vitest run tests/integration/branch-policy.test.ts packages/rules/tests` 复核分支治理。保留 `9007199254740992` 与 `9007199254740993` 这组字符串 ID，两者转成 JavaScript 数字后会相等。测试也核对仓库改名、来源或目标 ID 无效，以及同仓库从生产分支向整合分支同步的情况。
+
+运行 `actionlint .github/workflows/ci.yml` 检查工作流语法。实际调度、必需检查和合并按钮需按[启用步骤](bootstrap.md#pr-来源校验)在 GitHub 验证。
+
+行覆盖率目标为整体 90%，核心、规则和配置各 95%，适配器及报告模块各 85%。当前已设置整体、核心、规则、配置和报告模块阈值。J00 校验版本、npm 发布边界和本地 Markdown 链接。后续增加规则正反例、事件契约、回归、JSON 及真实仓库验收。模拟结果与云端执行分开记录。
 
 可用 `npx --no-install vitest run tests/integration/core-pipeline.test.ts` 单独验证核心包与报告包。测试使用合成事件和示例规则，核对同仓库与 Fork 的身份判定、规则清单预检、缺失与空输入、异常隔离、全部跳过和双语报告。两种语言的控制台与 Markdown 输出应保留规则顺序和放行结论，且不回显测试中的 PR 标题或异常原文。
 
@@ -33,4 +37,8 @@ PR 先运行目标分支对应的 `janus-branch-policy-master` 或 `janus-branch
 
 配置模型和契约测试中的 `expectTypeOf` 断言由 `npm run typecheck` 验证。单独运行 Vitest 只验证运行时行为，完整复核使用 `npm run check`。
 
-根目录类型检查和 Vitest 将 `@janus/config`、`@janus/core` 和 `@janus/reporter` 解析到源码，独立 CI 任务可在没有 `dist` 的工作区运行。配置包和报告包的构建配置清空源码映射，通过核心包导出的声明检查依赖。首次构建在根目录运行 `npm run build`，生成三个包的产物，核心包必须先于配置包和报告包构建。
+用 `npx --no-install vitest run packages/rules/tests/branch-name.test.ts` 验证 [A01 分支名称检查](../architecture/rule-engine.md#a01-分支名称检查)。对照默认值与仓库配置，分别检查分支全名刚好达到和超过上限的结果。构建后可运行 [README 示例](../../README.zh-CN.md#检查分支名并预览报告)验证 ESM 导出与报告。
+
+用 `npx --no-install vitest run packages/rules/tests/pull-request-source.test.ts` 验证 [A02 合并来源与目标矩阵](../architecture/rule-engine.md#a02-合并来源与目标矩阵)。默认配置下对 15 种来源逐一核对两个目标和两种仓库身份，再验证自定义分支名、检查开关以及身份无效时的阻断提示。
+
+根目录类型检查和 Vitest 将 `@janus/config`、`@janus/core`、`@janus/rules` 和 `@janus/reporter` 解析到源码，独立 CI 任务可在没有 `dist` 的工作区运行。各依赖包构建时清空源码映射，通过已构建的声明检查依赖。首次构建在根目录运行 `npm run build`，核心包先于配置包和报告包构建，规则包还需要配置包的声明。
