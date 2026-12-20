@@ -174,6 +174,10 @@ interface Messages {
   readonly sourceFork: string;
   readonly sourceProduction: string;
   readonly sourceIntegration: string;
+  readonly titleDisabled: string;
+  readonly titleInvalid: string;
+  readonly titleType: string;
+  readonly titleTooLong: string;
   readonly eventSkipped: string;
   readonly ruleSkipped: string;
 }
@@ -207,6 +211,12 @@ export const messages: Record<ReportLocale, Messages> = {
       'Only release/X.Y.Z or hotfix/X.Y.Z from the same repository may target production.',
     sourceIntegration:
       'Use a task branch for integration. Only the upstream production, release and hotfix branches may sync back.',
+    titleDisabled: 'Pull request title checks are disabled in the target configuration.',
+    titleInvalid:
+      'Use a single line such as type(scope)!: description. Scope and ! are optional. Use one space after the colon and remove surrounding whitespace.',
+    titleType: 'Choose a PR title type listed in messages.types in the target configuration.',
+    titleTooLong:
+      'Shorten the full PR title, including its prefix, to fit messages.titleMaxLength.',
     eventSkipped: 'This rule does not apply to the event.',
     ruleSkipped: 'The rule reported that it does not apply.',
   },
@@ -235,6 +245,11 @@ export const messages: Record<ReportLocale, Messages> = {
     sourceProduction: '生产分支仅接收同仓库的 release/X.Y.Z 或 hotfix/X.Y.Z。',
     sourceIntegration:
       '请从普通任务分支向整合分支提交 PR。只有同仓库的生产、发布和热修复分支可以同步回整合分支。',
+    titleDisabled: '目标配置已关闭 PR 标题检查。',
+    titleInvalid:
+      '请使用单行标题，如 type(scope)!: 描述。范围和 ! 可省略。英文冒号后加一个空格，范围和描述首尾不留空白。',
+    titleType: '请使用目标配置 messages.types 中允许的 PR 标题类型。',
+    titleTooLong: '请按 messages.titleMaxLength 缩短 PR 标题，前缀也计入总长度。',
     eventSkipped: '这条规则不适用于当前事件。',
     ruleSkipped: '规则判定当前情况不适用。',
   },

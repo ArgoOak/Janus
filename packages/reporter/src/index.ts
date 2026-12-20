@@ -57,6 +57,21 @@ function detail(result: RuleResult, locale: ReportLocale): string {
       }
     }
   }
+  if (result.id === 'JANUS-PR-001') {
+    if (result.status === 'skipped' && result.reason === 'pullRequestTitle.disabled') {
+      return text.titleDisabled;
+    }
+    if (result.status === 'failed') {
+      switch (result.reason) {
+        case 'pullRequestTitle.invalid':
+          return text.titleInvalid;
+        case 'pullRequestTitle.type':
+          return text.titleType;
+        case 'pullRequestTitle.tooLong':
+          return text.titleTooLong;
+      }
+    }
+  }
   if (result.status === 'skipped') {
     return result.reason === 'executor.eventNotApplicable' ? text.eventSkipped : text.ruleSkipped;
   }

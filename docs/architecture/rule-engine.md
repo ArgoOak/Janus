@@ -75,6 +75,17 @@
 
 A02 与 A01 共用来源分类。即使关闭 A01，版本号格式错误或额外嵌套的分支也不属于允许的来源。全名长度由 A01 检查。关闭 `checks.pullRequestSource` 时 A02 跳过，单独通过 A01 只表示名称合规。这些检查不验证分支的创建起点，也不授予 GitHub 合并权限。
 
+## A03 PR 标题检查
+
+`@janus/rules` 导出 `pullRequestTitleRule`（`JANUS-PR-001`），只检查 `pull_request` 事件的 `title`。标题格式为 `类型(范围)!: 描述`，例如 `fix: 修复搜索`、`feat(api)!: replace the response format`。
+
+- 类型按目标配置 `messages.types` 精确匹配，仓库自定义列表整体替换默认值。
+- 范围可省略。提供时使用一对英文圆括号，内容非空，不嵌套括号。破坏性变更标记 `!` 可独立使用，位置紧邻英文冒号之前。
+- 英文冒号后留一个半角空格。标题必须是单行文本，不允许控制字符。范围和描述不能带首尾空白，也不能只含空白或 Unicode 格式字符。
+- 按 Unicode 码点统计完整标题，类型、范围、标记、分隔符和描述均计入 `messages.titleMaxLength`，默认上限为 100。
+
+关闭 `checks.pullRequestTitle` 时规则跳过。启用后，格式错误、类型不在允许列表内、超长分别返回 `pullRequestTitle.invalid`、`pullRequestTitle.type`、`pullRequestTitle.tooLong`。三者均阻断，提交信息的 `Relaxed` 模式不改变标题判定。两种语言的报告只使用固定提示，不回显标题原文。
+
 ## 结果聚合
 
 将一次 `executeRules` 返回的完整列表交给 `aggregateResults`。返回的只读 `ResultSummary` 包含总数 `total`、四种状态的计数 `counts`、整体状态 `status` 和放行标志 `canProceed`。汇总与规则排列顺序无关，按下表从上往下取首个符合条件的结论。
