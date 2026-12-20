@@ -1,6 +1,9 @@
 # Janus
 
-[简体中文](README.zh-CN.md) · [Design and roadmap](docs/README.md) · [Contribute](CONTRIBUTING.md) · [Security](SECURITY.md)
+[![简体中文](docs/badges/language.svg)](README.zh-CN.md)
+[![Design and roadmap](docs/badges/roadmap.svg)](docs/README.md)
+[![Contribute](docs/badges/contribute.svg)](CONTRIBUTING.md)
+[![Security](docs/badges/security.svg)](SECURITY.md)
 
 Janus is a toolkit for sharing GitHub branch and tag policies across repositories. It provides reusable Actions, workflows and repository rulesets. Janus runs its own PR checks.
 
