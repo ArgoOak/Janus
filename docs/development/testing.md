@@ -35,6 +35,8 @@ CI 只让 `build` 作业检出完整历史。在运行构建前先按 SHA-256 �
 
 ### 工作流调用与汇总
 
+运行 `actionlint examples/pull-request/minimal.yml examples/pull-request/full.yml` 检查两个调用示例。用 `npx --no-install vitest run tests/integration/pull-request-examples.test.ts tests/integration/actions.test.ts` 验证示例引用与仓库自身工作流一致、令牌权限只读、汇总拒绝异常输出，并将实际配置模板交给隔离运行的 Action 验证三种预设。测试数据为合成 PR 和模拟 API。
+
 PR 按以下顺序运行。前两步不检出候选代码。
 
 1. `janus-branch-policy-master` 或 `janus-branch-policy-develop` 只读事件字段。快速拒绝非法来源，保留两个目标分支现有的必需检查名称。

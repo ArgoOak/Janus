@@ -3,7 +3,7 @@ import { copyFileSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from '
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { parse } from 'yaml';
-import { expect, it } from 'vitest';
+import { describe, expect, it } from 'vitest';
 
 const repo = { id: 101, full_name: 'example/project' };
 const base = 'a'.repeat(40);
@@ -240,4 +240,36 @@ it('keeps a stable diagnostic on invalid target configuration', () => {
   const result = simulate('version', { config: 'version: 7' });
   expect(result.exit).toBe(1);
   expect(result.stderr).toContain('JANUS-ERR-CONFIG-019');
+});
+
+// Keep one isolated Action process per case, using the files linked in the guides.
+describe.each(['Minimal', 'Standard', 'Strict'])('%s PR example', (preset) => {
+  const config = readFileSync('configs/' + preset.toLowerCase() + '.yml', 'utf8');
+  const checks = ['branch-name', 'pull-request-source'];
+  if (preset !== 'Minimal') checks.push('pull-request-title', 'commit-message', 'files');
+
+  it.each(checks)('allows a valid PR through %s', (name) => {
+    expect(parse(config)).toEqual({ version: 1, preset });
+    const result = simulate(name, { config });
+    expect(result.exit, result.stderr).toBe(0);
+    expect(result.outputs).toContain('can_proceed=true');
+  });
+
+  it('blocks a task targeting master', () => {
+    expect(simulate('pull-request-source', { config, branch: 'master' }).exit).toBe(1);
+  });
+
+  if (preset === 'Minimal') return;
+  it('blocks a malformed title', () => {
+    expect(simulate('pull-request-title', { config, title: 'add demo' }).exit).toBe(1);
+  });
+  it('distinguishes a commit warning from a blocking error', () => {
+    const commit = simulate('commit-message', { config, message: 'add demo' });
+    expect(commit.exit).toBe(preset === 'Strict' ? 1 : 0);
+    expect(commit.outputs).toBe(
+      preset === 'Strict'
+        ? 'status=failed\ncan_proceed=false\n'
+        : 'status=warning\ncan_proceed=true\n',
+    );
+  });
 });

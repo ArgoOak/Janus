@@ -7,7 +7,7 @@
 
 Janus is a toolkit for sharing GitHub branch and tag policies across repositories. It provides reusable Actions, workflows and repository rulesets. Janus runs its own PR checks.
 
-**J07 · Rulesets.** Use `@janus/rules` to check branch names, PR sources, titles, commit messages, files, release versions, annotated tags and release readiness locally. The internal `@janus/config` package defines configuration types. The [v1 JSON Schema](schemas/janus.schema.json) describes the repository file. Use `parseConfigYaml(text)` to validate a single YAML 1.2 document up to 64 KiB. It returns the settings supplied in the file. Use `resolveConfig` to apply defaults and the selected preset. The internal GitHub adapter is read-only. `@janus/core` runs and aggregates rules. `@janus/reporter` renders console and Markdown reports from the same results. Standalone Actions and reusable workflows are available for local review. No version has been released. The [shared ruleset policy](scripts/ruleset-policy.ts) resolves nine policies for personal and organization repositories in memory. See the [personal](rulesets/personal) and [organization](rulesets/organization) JSON files. They are disabled and name Vestigor. Before reuse, replace the [owner and app bindings](configs/ruleset-bindings.yml) with verified values and run `npm run generate:rulesets`. This command writes local files only.
+Use `@janus/rules` to check branch names, PR sources, titles, commit messages, files, release versions, annotated tags and release readiness locally. The internal `@janus/config` package defines configuration types. The [v1 JSON Schema](schemas/janus.schema.json) describes the repository file. Use `parseConfigYaml(text)` to validate a single YAML 1.2 document up to 64 KiB. It returns the settings supplied in the file. Use `resolveConfig` to apply defaults and the selected preset. The internal GitHub adapter is read-only. `@janus/core` runs and aggregates rules. `@janus/reporter` renders console and Markdown reports from the same results. Standalone Actions and reusable workflows are available for local review. No version has been released. The [shared ruleset policy](scripts/ruleset-policy.ts) resolves nine policies for personal and organization repositories in memory. See the [personal](rulesets/personal) and [organization](rulesets/organization) JSON files. They are disabled and name Vestigor. Before reuse, replace the [owner and app bindings](configs/ruleset-bindings.yml) with verified values and run `npm run generate:rulesets`. This command writes local files only.
 
 ## Import repository rules
 
@@ -25,6 +25,8 @@ npm run check
 The checks run ESLint, Prettier, TypeScript, distribution checks, Vitest with coverage and the workspace build. Run `npm run check:actions` to compare the eight bundles and pinned Janus files without rewriting them. This requires the referenced commits in local Git history. Use `npm run build:actions` to regenerate bundles after intentional source changes. Run `npm test` to repeat just the tests. No GitHub credentials are required.
 
 ## Choose a preset
+
+[Install PR checks](examples/pull-request/README.md) with one configuration file and one read-only workflow. The guide includes passing and failing PRs for each preset.
 
 | Template                         | Enabled checks                        | Commit message mode |
 | -------------------------------- | ------------------------------------- | ------------------- |

@@ -1,6 +1,6 @@
 # 当前进度
 
-**J08 · 自身治理验收 · In Review**
+**J09 · 首次发布 · In Progress**
 
 [J00 工程初始化](milestones/J00.md)已完成。合法 PR、非法来源、长期分支直推拦截与两条规则集的必需检查均已核对。同仓库合法发布或热修复进入 master 的正向场景仍待实测。
 
@@ -18,7 +18,9 @@
 
 [J07 Rulesets](milestones/J07.md) 已随 [PR #18](https://github.com/ArgoOak/Janus/pull/18) 合入 develop（`abbcc36`）。[双语导入指南](../guides/rulesets.zh-CN.md)、配置示例与 18 份默认禁用的 JSON 已合入。
 
-[J08 自身治理验收](milestones/J08.md) 已核对 PR #18 的成功与取消运行。九条规则已启用，两个长期分支各要求三项检查，仓库所有者已核对绕过名单。已串联验证来源、治理和工程质量三项检查。线上证据与待测场景按任务单独记录。离线恢复演练完成，待本阶段 PR 核验三项必需检查及合并留痕。
+[J08 自身治理验收](milestones/J08.md) 已核对 PR #18 的成功与取消运行。九条规则已启用，两个长期分支各要求三项检查，仓库所有者已核对绕过名单。已串联验证来源、治理和工程质量三项检查。线上证据与待测场景按任务单独记录。离线恢复演练完成。[PR #19](https://github.com/ArgoOak/Janus/pull/19) 九项检查通过并合入 develop（`7a1e10e`），绕过明细仍待核对。
+
+[J09 首次发布](milestones/J09.md) 已提供三种预设的[双语接入示例](../../examples/pull-request/README.zh-CN.md)。下一项为首发清理与许可核验，尚未发布版本。
 
 每次本地提交和远程推送分别获得明确授权。执行前阅读[开发规则](../../AGENTS.md)和[测试说明](../development/testing.md)。
 

@@ -1,0 +1,33 @@
+name: Janus PR checks
+
+on:
+  pull_request:
+    branches: [master, develop]
+    types: [opened, synchronize, reopened, edited, ready_for_review]
+
+permissions:
+  contents: read
+  pull-requests: read
+
+jobs:
+  review:
+    uses: ArgoOak/Janus/.github/workflows/janus-pr.yml@852643bc81fd800ba6854e9b0a4cf3f41bb5d2ea
+
+  governance:
+    name: janus-governance
+    needs: review
+    if: always()
+    permissions: {}
+    runs-on: ubuntu-latest
+    timeout-minutes: 2
+    steps:
+      - name: Require a successful review and explicit approval
+        shell: node {0}
+        env:
+          RESULT: ${{ needs.review.result }}
+          APPROVED: ${{ needs.review.outputs.can_proceed }}
+        run: |
+          if (process.env.RESULT !== 'success' || process.env.APPROVED !== 'true') {
+            console.error('Janus did not approve this pull request. Inspect the review job.');
+            process.exit(1);
+          }
