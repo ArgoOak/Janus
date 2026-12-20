@@ -1,0 +1,3 @@
+# Enable all eight check groups with relaxed commit message checks.
+version: 1
+preset: Standard

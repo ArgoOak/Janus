@@ -1,0 +1,3 @@
+# Enable all eight check groups with strict commit message checks.
+version: 1
+preset: Strict

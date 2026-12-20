@@ -13,8 +13,24 @@ PR 先运行目标分支对应的 `janus-branch-policy-master` 或 `janus-branch
 
 `tests/integration/branch-policy.test.ts` 解析实际工作流，核对作业依赖并用合成事件字段执行内联脚本。运行 `actionlint .github/workflows/ci.yml` 检查工作流语法。实际调度、必需检查和合并按钮需按[启用步骤](bootstrap.md#pr-来源校验)在 GitHub 验证。
 
-行覆盖率目标为整体 90%，核心、规则和配置各 95%，适配器及报告模块各 85%。当前已设置整体、核心和报告模块阈值。J00 校验版本、npm 发布边界和本地 Markdown 链接。后续增加规则正反例、事件契约、配置集成、回归、JSON 及真实仓库验收。模拟结果与云端执行分开记录。
+行覆盖率目标为整体 90%，核心、规则和配置各 95%，适配器及报告模块各 85%。当前已设置整体、核心、配置和报告模块阈值。J00 校验版本、npm 发布边界和本地 Markdown 链接。后续增加规则正反例、事件契约、回归、JSON 及真实仓库验收。模拟结果与云端执行分开记录。
 
 可用 `npx --no-install vitest run tests/integration/core-pipeline.test.ts` 单独验证核心包与报告包。测试使用合成事件和示例规则，核对同仓库与 Fork 的身份判定、规则清单预检、缺失与空输入、异常隔离、全部跳过和双语报告。两种语言的控制台与 Markdown 输出应保留规则顺序和放行结论，且不回显测试中的 PR 标题或异常原文。
 
-根目录类型检查和 Vitest 将 `@janus/core` 和 `@janus/reporter` 解析到源码，独立 CI 任务可在没有 `dist` 的工作区运行。报告包的构建配置清空源码映射，通过核心包导出的声明检查依赖。首次构建在根目录运行 `npm run build`，依次生成核心包与报告包。
+用 `npx --no-install vitest run packages/config/tests/schema.test.ts` 单独检查 [v1 配置契约](../../schemas/janus.schema.json)。配置包和测试都用 Ajv 离线编译同一份本地契约，测试部分覆盖项、完整文件和错误输入。更改配置字段时同步更新 TypeScript 模型和契约。
+
+用 `npx --no-install vitest run packages/config/tests/loader.test.ts` 复核目标提交读取、YAML 解析和失败诊断。测试提供合成的读取结果，不需要仓库权限。
+
+用 `npx --no-install vitest run packages/config/tests/resolve.test.ts` 复核默认值与合并顺序、显式关闭的检查、列表替换、配置冻结和调用方输入限制。
+
+用 `npx --no-install vitest run packages/config/tests/presets.test.ts` 读取并对照[三种预设](../architecture/configuration.md#三种预设)。增减检查组时，同时核对预设表、测试期望与文档。
+
+用 `npx --no-install vitest run packages/config/tests/validate.test.ts` 验证[合并后的配置](../architecture/configuration.md#格式与规则冲突校验)。反例先通过 YAML 和结构校验，再断言合并阶段的具体错误编号，避免用解析失败代替冲突检测。
+
+用 `npx --no-install vitest run packages/config/tests/version.test.ts` 复核[配置版本兼容性](../architecture/configuration.md#配置版本兼容性)。分别从 YAML、程序传入的对象和模拟目标读取器验证，确保版本不受支持时保留专用错误编号。
+
+用 `npx --no-install vitest run tests/integration/config-pipeline.test.ts` 联合验证配置包、核心包与报告包。测试按仓库 ID、提交 SHA 和路径核对读取请求。目标文件确认缺失时使用 Standard，读取或校验失败时不执行规则。同仓库与 Fork 两组用例保持 PR 内容不变，切换目标提交，检查示例规则的阻断与放行结果。
+
+配置模型和契约测试中的 `expectTypeOf` 断言由 `npm run typecheck` 验证。单独运行 Vitest 只验证运行时行为，完整复核使用 `npm run check`。
+
+根目录类型检查和 Vitest 将 `@janus/config`、`@janus/core` 和 `@janus/reporter` 解析到源码，独立 CI 任务可在没有 `dist` 的工作区运行。配置包和报告包的构建配置清空源码映射，通过核心包导出的声明检查依赖。首次构建在根目录运行 `npm run build`，生成三个包的产物，核心包必须先于配置包和报告包构建。

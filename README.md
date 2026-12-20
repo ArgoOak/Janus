@@ -4,7 +4,7 @@
 
 Janus is a toolkit for sharing GitHub branch and tag policies across repositories. Its first release will pair importable rulesets with reusable Actions. Janus will use the same policies it publishes.
 
-**J01 · Core infrastructure.** The internal `@janus/core` package runs and aggregates rules. `@janus/reporter` renders console and Markdown reports from the same results. Ruleset JSON and callable governance workflows are planned for J06–J07. There is no published Action to install yet.
+**J02 · Configuration.** The internal `@janus/config` package defines configuration types. The [v1 JSON Schema](schemas/janus.schema.json) describes the repository file. Use `parseConfigYaml(text)` to validate a single YAML 1.2 document up to 64 KiB. It returns the settings supplied in the file. Use `resolveConfig` to apply defaults and the selected preset. GitHub access is still pending. `@janus/core` runs and aggregates rules. `@janus/reporter` renders console and Markdown reports from the same results. Ruleset JSON and callable governance workflows are planned for J06–J07. There is no published Action to install yet.
 
 ## Run locally
 
@@ -16,6 +16,35 @@ npm run check
 ```
 
 The checks run ESLint, Prettier, TypeScript, Vitest with coverage, and the workspace build. Run `npm test` to repeat just the tests. No GitHub credentials are required.
+
+## Choose a preset
+
+| Template                         | Enabled checks                        | Commit message mode |
+| -------------------------------- | ------------------------------------- | ------------------- |
+| [Minimal](configs/minimal.yml)   | Branch names and pull request sources | Off                 |
+| [Standard](configs/standard.yml) | All eight groups                      | Relaxed             |
+| [Strict](configs/strict.yml)     | All eight groups                      | Strict              |
+
+Copy one template to `.github/janus.yml` in the target repository. If the file already exists, edit its `preset` field and review any explicit overrides. Preset names are case-sensitive. Omitting the field selects Standard. The templates configure Janus locally. They do not install a workflow or change GitHub rulesets.
+
+## Validate and resolve configuration
+
+After building, run this example in a Node.js ES module at the workspace root.
+
+```js
+import { readFileSync } from 'node:fs';
+import { parseConfigYaml, resolveConfig } from '@janus/config';
+
+const file = parseConfigYaml(readFileSync('configs/strict.yml', 'utf8'));
+const config = resolveConfig(file, { locale: 'en' });
+console.log(config.preset, config.messages.commitMode); // Strict Strict
+```
+
+Use the number `1` for the top-level `version` field. Missing or malformed versions raise `JANUS-ERR-CONFIG-007`. An unsupported format such as `version: 2` raises `JANUS-ERR-CONFIG-019` before Janus interprets v1 settings. Use a compatible build or review each field against the [v1 schema](schemas/janus.schema.json) before changing the version.
+
+Always call `resolveConfig` after parsing. It checks the combined settings. For example, setting only the production branch to `develop` conflicts with the default integration branch and raises `JANUS-ERR-CONFIG-012`. Choose distinct branches. Leave at least one check group enabled.
+
+Invalid input throws a `JanusError`. Keep the check blocked and report its code. For repository checks, use `loadTargetConfig(event, read)` with a trusted reader pinned to the target commit. Only a confirmed missing file returns `undefined`. Pass that result to `resolveConfig` to select Standard defaults. Callers can only override the report locale. Repository settings override preset fields and replace entire lists.
 
 ## Preview a report
 

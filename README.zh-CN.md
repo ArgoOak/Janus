@@ -4,7 +4,7 @@
 
 Janus 用于在多个 GitHub 仓库之间复用分支和标签保护策略。计划提供可导入的 Ruleset JSON、独立 Action 和可复用工作流。Janus 自身也将使用同一套规则。
 
-**J01 · 核心基础设施。** 内部包 `@janus/core` 负责执行规则和汇总结果，`@janus/reporter` 将同一批结果渲染为控制台文本和 Markdown 报告。工作流复用和规则文件分别计划在 J06、J07 提供，暂时没有可供其他仓库安装的版本。
+**J02 · 配置系统。** `@janus/config` 已定义[配置类型](docs/architecture/configuration.md)。[v1 JSON Schema](schemas/janus.schema.json) 描述仓库配置文件的结构。使用 `parseConfigYaml(text)` 校验不超过 64 KiB 的单份 YAML 1.2 文档，返回文件中指定的配置。使用 `resolveConfig` 应用默认值和预设。GitHub 读取尚未接入。内部包 `@janus/core` 负责执行规则和汇总结果，`@janus/reporter` 将同一批结果渲染为控制台文本和 Markdown 报告。工作流复用和规则文件分别计划在 J06、J07 提供，暂时没有可供其他仓库安装的版本。
 
 ## 在本机验证
 
@@ -16,6 +16,35 @@ npm run check
 ```
 
 依次检查代码、格式和类型，运行测试、统计覆盖率并构建工作区。只需重复测试时使用 `npm test`。本地检查无需 GitHub 凭据。
+
+## 选择预设
+
+| 模板                             | 启用的检查         | 提交信息检查模式 |
+| -------------------------------- | ------------------ | ---------------- |
+| [Minimal](configs/minimal.yml)   | 分支名称与 PR 来源 | 关闭             |
+| [Standard](configs/standard.yml) | 全部八组           | Relaxed          |
+| [Strict](configs/strict.yml)     | 全部八组           | Strict           |
+
+选择一份模板，复制到目标仓库的 `.github/janus.yml`。已有配置时，修改 `preset` 并核对显式覆盖项。预设名称区分大小写，省略时使用 Standard。当前可在本地验证[各组配置](docs/architecture/configuration.md#三种预设)，复制模板不会安装工作流或修改 GitHub Rulesets。
+
+## 校验并合并配置
+
+构建完成后，在工作区根目录用 Node.js 的 ES 模块运行以下示例。
+
+```js
+import { readFileSync } from 'node:fs';
+import { parseConfigYaml, resolveConfig } from '@janus/config';
+
+const file = parseConfigYaml(readFileSync('configs/strict.yml', 'utf8'));
+const config = resolveConfig(file, { locale: 'zh-CN' });
+console.log(config.preset, config.messages.commitMode); // Strict Strict
+```
+
+顶层 `version` 填数字 `1`。缺少版本或版本格式无效时报告 `JANUS-ERR-CONFIG-007`。遇到 `version: 2` 等[尚未支持的配置版本](docs/architecture/configuration.md#配置版本兼容性)，Janus 在解释 v1 字段前报告 `JANUS-ERR-CONFIG-019`。请选用兼容版本，或按 [v1 契约](schemas/janus.schema.json) 逐项核对后再调整文件。
+
+解析后调用 `resolveConfig` 检查[合并后的配置](docs/architecture/configuration.md#格式与规则冲突校验)。例如，只把生产分支改成 `develop` 会与默认整合分支同名，触发 `JANUS-ERR-CONFIG-012`。请为两个长期分支设置不同的名称，并保留至少一组检查。
+
+无效输入会抛出 `JanusError`，应保持阻断并显示错误编号。仓库检查使用 `loadTargetConfig(event, read)`，由[可信读取器](docs/architecture/configuration.md#目标配置读取与-yaml-校验)按目标提交读取配置。只有确认文件不存在时才返回 `undefined`，将其传给 `resolveConfig` 即可使用 Standard 默认值。调用方只能覆盖报告语言。仓库配置按字段覆盖预设，列表整体替换。
 
 ## 预览报告
 
