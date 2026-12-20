@@ -1,6 +1,6 @@
 {
   "name": "@janus/reporter",
-  "version": "0.0.0",
+  "version": "0.1.0",
   "private": true,
   "type": "module",
   "license": "MIT",
@@ -14,6 +14,6 @@
     "build": "tsc -p tsconfig.build.json"
   },
   "dependencies": {
-    "@janus/core": "0.0.0"
+    "@janus/core": "0.1.0"
   }
 }

@@ -1,6 +1,6 @@
 {
   "name": "janus",
-  "version": "0.0.0",
+  "version": "0.1.0",
   "private": true,
   "description": "Reusable GitHub branch and tag governance for projects and organizations",
   "license": "MIT",

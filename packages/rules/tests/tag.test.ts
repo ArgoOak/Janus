@@ -29,6 +29,12 @@ function failure(reason: string) {
 }
 
 describe('A06 annotated tags', () => {
+  it('checks an unsuffixed 0.x tag against production even during early adoption', () => {
+    expect(check(tag('0.1.0'))).toEqual(passed);
+    expect(check(tag('0.1.0', 'release/0.1.0'))).toEqual(failure('tag.production'));
+    expect(check(tag('0.1.0', 'develop'))).toEqual(failure('tag.production'));
+  });
+
   it.each(['tag', 'release'] as const)('checks stable and prerelease sources for %s', (kind) => {
     for (const version of ['1.2.3', '1.2.3-alpha.1', '1.2.3-beta.9', '1.2.3-rc.10']) {
       const stable = version === '1.2.3';

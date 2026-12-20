@@ -12,7 +12,7 @@ Choose **one row**. For a first trial use Standard. It checks pull requests with
 
 ## Install
 
-1. Review the two files and their pinned commits. These examples use tested development commits ahead of the planned `v1.0.0-alpha.1`. Check that the caller can access the workflow and its Actions. Keep the full commit IDs. No checkout or custom secret is needed.
+1. Review the two files and their pinned commits. These examples use tested development commits ahead of the planned `v0.1.0`. Check that the caller can access the workflow and its Actions. Keep the full commit IDs. No checkout or custom secret is needed.
 2. Add the files to each target branch through your normal review process. Merge existing settings instead of overwriting them. If you use different branch names, change both `branches.production` and `branches.integration` in the configuration and the matching workflow filter. Defaults are `master` and `develop`.
 3. Open a new PR after installation. Janus reads the configuration at the target commit. A change to the preset in the PR itself will only affect later PRs after it merges. Minimal must use the two standalone Actions. The full workflow requires affirmative results from all five checks, including those disabled by Minimal.
 4. Verify the examples below. Once the check is available, require `janus-governance` from GitHub Actions on the intended branches. Use a unique job name if another workflow already provides this check. Keep your own build and test requirements. Review changes to the caller workflow before merging.

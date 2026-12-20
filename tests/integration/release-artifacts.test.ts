@@ -3,12 +3,35 @@ import { join } from 'node:path';
 import { expect, it } from 'vitest';
 
 const read = (path: string) => readFileSync(path, 'utf8').replaceAll('\r', '');
-const { packages } = JSON.parse(read('package-lock.json')) as {
-  packages: Record<string, { version?: string; license?: string }>;
+const { packages, version } = JSON.parse(read('package-lock.json')) as {
+  version: string;
+  packages: Record<
+    string,
+    { version?: string; license?: string; dependencies?: Record<string, string> }
+  >;
 };
 const actions = readdirSync('actions', { withFileTypes: true })
   .filter((entry) => entry.isDirectory() && entry.name !== 'src')
   .map((entry) => entry.name);
+
+const workspaces = readdirSync('packages', { withFileTypes: true })
+  .filter((entry) => entry.isDirectory())
+  .map((entry) => 'packages/' + entry.name);
+
+it('keeps workspace versions and internal dependencies aligned with the lockfile', () => {
+  for (const path of ['', ...workspaces]) {
+    const manifest = JSON.parse(read(join(path, 'package.json'))) as {
+      version: string;
+      dependencies?: Record<string, string>;
+    };
+    expect(manifest.version, path).toBe(version);
+    expect(packages[path]?.version, path).toBe(version);
+    expect(packages[path]?.dependencies, path).toEqual(manifest.dependencies);
+    for (const [name, spec] of Object.entries(manifest.dependencies ?? {})) {
+      if (name.startsWith('@janus/')) expect(spec, name).toBe(version);
+    }
+  }
+});
 
 it('matches the project license with each workspace and its lock entry', () => {
   const license = read('LICENSE');
@@ -16,9 +39,6 @@ it('matches the project license with each workspace and its lock entry', () => {
   expect(license).toContain('ArgoOak');
   expect(license).toContain('Permission is hereby granted');
   expect(license).toContain('THE SOFTWARE IS PROVIDED "AS IS"');
-  const workspaces = readdirSync('packages', { withFileTypes: true })
-    .filter((entry) => entry.isDirectory())
-    .map((entry) => 'packages/' + entry.name);
   for (const path of ['', ...workspaces]) {
     expect(JSON.parse(read(join(path, 'package.json')))).toMatchObject({ license: 'MIT' });
     expect(packages[path]).toMatchObject({ license: 'MIT' });
